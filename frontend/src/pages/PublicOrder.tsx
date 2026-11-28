@@ -513,7 +513,8 @@ export default function PublicOrder() {
     !(deliveryClosed && orderKind === 'DELIVERY') &&
     customerName.trim().length >= 2 &&
     customerPhone.trim().length >= 8 &&
-    isValidCpf(normalizeCpf(customerCpf)) &&
+    // CPF é opcional (tem cliente que não quer informar): vazio passa, preenchido tem que ser válido.
+    (normalizeCpf(customerCpf) === '' || isValidCpf(normalizeCpf(customerCpf))) &&
     (orderKind === 'PICKUP' ||
       (distanceMode
         ? deliveryLat !== null && deliveryLng !== null && !!deliveryQuote && !quoteOutOfRange && deliveryNumber.trim()
@@ -538,7 +539,7 @@ export default function PublicOrder() {
         orderType: orderKind,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
-        customerCpf: normalizeCpf(customerCpf),
+        customerCpf: normalizeCpf(customerCpf) || undefined,
         ...(orderKind === 'DELIVERY'
           ? {
               ...(distanceMode
@@ -1422,7 +1423,7 @@ function DetailsStep({
         />
       </div>
       <div>
-        <label className={FIELD_LABEL}>CPF</label>
+        <label className={FIELD_LABEL}>CPF (opcional)</label>
         <input
           className={FIELD_INPUT}
           value={formatCpf(customerCpf)}
@@ -1434,7 +1435,10 @@ function DetailsStep({
         {/* Identidade do cliente aqui pra frente (nome+CPF) — telefone fica só como
             contato, porque pode mudar entre pedidos e o CPF não. */}
         {normalizeCpf(customerCpf).length === 11 && !isValidCpf(normalizeCpf(customerCpf)) && (
-          <p className="mt-1 text-[11px] text-red-600">CPF inválido — confira os números.</p>
+          <p className="mt-1 text-[11px] text-red-600">CPF inválido — confira os números ou deixe em branco.</p>
+        )}
+        {normalizeCpf(customerCpf).length > 0 && normalizeCpf(customerCpf).length < 11 && (
+          <p className="mt-1 text-[11px] text-red-600">Complete os 11 números ou deixe em branco.</p>
         )}
       </div>
 
@@ -1883,7 +1887,9 @@ function ReviewStep({
           {orderKind === 'DELIVERY' ? 'Entrega' : 'Retirada'}
         </h3>
         <div className="text-[12.5px] leading-[1.55] text-[#1E1024]">{customerName} · {customerPhone}</div>
-        <div className="text-[11.5px] text-[#6B4A78]">CPF: {formatCpf(customerCpf)}</div>
+        {normalizeCpf(customerCpf) && (
+          <div className="text-[11.5px] text-[#6B4A78]">CPF: {formatCpf(customerCpf)}</div>
+        )}
         {orderKind === 'DELIVERY' && (
           <>
             <div className="text-[12.5px] leading-[1.55] text-[#1E1024]">
