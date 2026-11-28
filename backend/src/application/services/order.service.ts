@@ -76,7 +76,7 @@ export interface PublicOrderInput {
   orderType: 'DELIVERY' | 'PICKUP';
   customerName: string;
   customerPhone: string;
-  customerCpf: string;
+  customerCpf?: string;
   deliveryZoneId?: string;
   deliveryLat?: number;
   deliveryLng?: number;
@@ -449,11 +449,17 @@ export const orderService = {
       // Customer novo (não há unicidade de CPF no schema, de propósito). phone/phoneNormalized
       // continuam salvos e atualizados a cada pedido — são só contato/exibição agora, não
       // identidade.
-      const cpfNormalized = normalizeCpf(input.customerCpf);
+      // CPF é opcional (tem cliente que não quer informar). Sem CPF, o cadastro é
+      // reaproveitado por nome + telefone, só entre cadastros que também não têm CPF — assim
+      // quem nunca deu CPF continua sendo reconhecido (e o pedido dividido abaixo continua
+      // valendo), sem misturar com o cadastro de quem informou CPF.
+      const cpfNormalized = input.customerCpf ? normalizeCpf(input.customerCpf) || null : null;
       const phoneNormalized = normalizePhone(input.customerPhone);
       const nameNormalized = input.customerName.trim().toLowerCase();
       const candidates = await tx.customer.findMany({
-        where: { restaurantId: tenantId, cpfNormalized },
+        where: cpfNormalized
+          ? { restaurantId: tenantId, cpfNormalized }
+          : { restaurantId: tenantId, cpfNormalized: null, phoneNormalized },
       });
       const existing = candidates.find((c) => c.name.trim().toLowerCase() === nameNormalized);
       const customer = existing
@@ -466,7 +472,7 @@ export const orderService = {
               name: input.customerName.trim(),
               phone: input.customerPhone.trim(),
               phoneNormalized,
-              cpf: input.customerCpf.trim(),
+              cpf: cpfNormalized ? input.customerCpf!.trim() : null,
               cpfNormalized,
               restaurantId: tenantId,
             },
@@ -474,7 +480,7 @@ export const orderService = {
       // Pedido dividido paga uma taxa só — caso real do cliente/dono: o cliente fez dois
       // pedidos seguidos (parte no cartão, parte em dinheiro) pro mesmo endereço e pagou o
       // frete duas vezes. Só isenta quando é claramente a mesma entrega: mesmo cadastro
-      // (CPF+nome, como acima) com o mesmo telefone de antes, mesmo endereço (rua
+      // (CPF+nome, ou nome+telefone quando não há CPF, como acima) com o mesmo telefone de antes, mesmo endereço (rua
       // normalizada + número — endereço diferente é outra viagem do motoboy) e um pedido
       // anterior com taxa cobrada, não cancelado, feito há no máximo
       // DELIVERY_FEE_SPLIT_WINDOW_MINUTES. Compara com o pedido que PAGOU a taxa (deliveryFee

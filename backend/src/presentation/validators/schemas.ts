@@ -13,6 +13,13 @@ const cpfField = z
   .max(14)
   .refine((v) => isValidCpf(normalizeCpf(v)), 'CPF inválido');
 
+// No pedido do site o CPF é opcional (pedido do cliente/dono: tem cliente que não quer
+// informar). Vazio/só espaços/pontuação vira "sem CPF"; se vier preenchido, tem que ser válido.
+const optionalCpfField = z.preprocess(
+  (v) => (typeof v === 'string' && normalizeCpf(v) === '' ? undefined : v),
+  cpfField.optional(),
+);
+
 // Applies to every password being SET (create/update/reset) — not to the login payload,
 // which just needs to accept whatever was set under this rule at the time. 72 is bcrypt's
 // own input cap (longer input is silently truncated, so allowing more gives a false sense
@@ -289,7 +296,7 @@ export const publicOrderSchema = z
     orderType: z.enum(['DELIVERY', 'PICKUP']),
     customerName: text(z.string().min(2).max(80)),
     customerPhone: z.string().min(8).max(20),
-    customerCpf: cpfField,
+    customerCpf: optionalCpfField,
     deliveryZoneId: z.string().uuid().optional(),
     // Modo por distância: coordenadas do endereço escolhido no autocomplete (ver
     // AddressAutocomplete) — o back nunca confia num valor de frete vindo do cliente,

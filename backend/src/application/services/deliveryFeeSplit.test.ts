@@ -36,7 +36,7 @@ describe('pedido dividido paga uma taxa de entrega só', () => {
     await prisma.restaurant.delete({ where: { id: restaurantId } });
   });
 
-  const delivery = (over: { name: string; cpf: string; phone: string; street?: string; number?: string; payment?: PaymentMethod }) =>
+  const delivery = (over: { name: string; cpf?: string; phone: string; street?: string; number?: string; payment?: PaymentMethod }) =>
     orderService.openPublic(restaurantId, {
       orderType: 'DELIVERY',
       customerName: over.name,
@@ -103,5 +103,30 @@ describe('pedido dividido paga uma taxa de entrega só', () => {
     });
     const second = await delivery(c);
     expect(second.deliveryFee).toBe(5);
+  });
+  it('cliente sem CPF: mesmo nome+telefone+endereço também paga uma taxa só', async () => {
+    const c = { name: 'Cliente Sem Cpf', phone: '19991110008' };
+    const first = await delivery(c);
+    const second = await delivery(c);
+    expect(first.deliveryFee).toBe(5);
+    expect(second.deliveryFee).toBe(0);
+    expect(second.deliveryFeeWaivedByOrderNumber).toBe(first.number);
+    const customers = await prisma.customer.findMany({ where: { restaurantId, phoneNormalized: '19991110008' } });
+    expect(customers).toHaveLength(1);
+    expect(customers[0].cpf).toBeNull();
+    expect(customers[0].cpfNormalized).toBeNull();
+  });
+
+  it('cliente sem CPF com outro nome no mesmo telefone cobra a taxa', async () => {
+    await delivery({ name: 'Sem Cpf Um', phone: '19991110009', street: 'Rua Sem Cpf' });
+    const other = await delivery({ name: 'Sem Cpf Dois', phone: '19991110009', street: 'Rua Sem Cpf' });
+    expect(other.deliveryFee).toBe(5);
+  });
+
+  it('sem CPF não reaproveita o cadastro de quem informou CPF', async () => {
+    const c = { name: 'Cliente Misto', phone: '19991110010' };
+    await delivery({ ...c, cpf: '20000000884' });
+    const noCpf = await delivery(c);
+    expect(noCpf.deliveryFee).toBe(5);
   });
 });
