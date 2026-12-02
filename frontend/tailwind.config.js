@@ -54,17 +54,17 @@ export default {
           50: '#F0F5FA', 100: '#DDE8F3', 200: '#BCD2E7', 300: '#8FB3D4', 400: '#5F8FBE',
           500: '#3F73A6', 600: '#325D8A', 700: '#2A4C70', 800: '#243F5C', 900: '#1F354C',
         },
-        // Cor principal. Valores via CSS var: o painel usa o verde-petróleo do GestRest
+        // Cor principal. Valores via CSS var: o painel usa o azul escuro do GestRest
         // e o site público troca pela cor do restaurante (ver lib/publicBrand.ts) só
         // sobrescrevendo as variáveis num wrapper. DEFAULT/500 em canais RGB pra aceitar
         // modificador de opacidade (bg-brand/10).
         brand: {
           DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
-          50: 'var(--brand-50, #EEF5F3)',
-          100: 'var(--brand-100, #D3E7E2)',
+          50: 'var(--brand-50, #EFF4FF)',
+          100: 'var(--brand-100, #DBE6FE)',
           500: 'rgb(var(--brand-rgb) / <alpha-value>)',
-          600: 'var(--brand-600, #0B4A44)',
-          700: 'var(--brand-700, #083733)',
+          600: 'var(--brand-600, #1B3478)',
+          700: 'var(--brand-700, #172C66)',
         },
         // Tokens semânticos do design system (ver index.css).
         primary: {

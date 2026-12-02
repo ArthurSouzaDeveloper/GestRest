@@ -135,7 +135,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const sidebar = (mobile: boolean) => {
     const narrow = collapsed && !mobile;
     return (
-      <div className="flex h-full flex-col bg-ink text-[#C9D3D1]">
+      <div className="flex h-full flex-col bg-ink text-[#C3CBDE]">
         <div className={clsx('flex h-14 shrink-0 items-center gap-2.5', narrow ? 'justify-center px-0' : 'px-4')}>
           <BrandMark className="h-7 w-7 shrink-0" />
           {!narrow && (
@@ -143,7 +143,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
           {mobile && (
             <button
-              className="ml-auto rounded-md p-1.5 text-[#9FB0AD] hover:bg-ink-soft hover:text-white"
+              className="ml-auto rounded-md p-1.5 text-[#9AA6C2] hover:bg-ink-soft hover:text-white"
               onClick={() => setOpen(false)}
               aria-label="Fechar menu"
             >
@@ -161,13 +161,13 @@ export function Layout({ children }: { children: ReactNode }) {
               )}
               title={user.restaurant.name}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#2A4743] text-[11px] font-semibold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#2A3A6B] text-[11px] font-semibold text-white">
                 {initials(user.restaurant.name)}
               </span>
               {!narrow && (
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-medium text-white">{user.restaurant.name}</div>
-                  <div className="text-2xs text-[#8EA19E]">Unidade</div>
+                  <div className="text-2xs text-[#8B97B5]">Unidade</div>
                 </div>
               )}
             </div>
@@ -181,7 +181,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 (narrow ? (
                   <div className="mx-auto mb-2 h-px w-6 bg-ink-line" />
                 ) : (
-                  <div className="mb-1.5 px-2.5 text-2xs font-medium uppercase tracking-[0.1em] text-[#6F8582]">
+                  <div className="mb-1.5 px-2.5 text-2xs font-medium uppercase tracking-[0.1em] text-[#7884A3]">
                     {g.label}
                   </div>
                 ))}
@@ -199,8 +199,8 @@ export function Layout({ children }: { children: ReactNode }) {
                           'relative flex h-9 items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors',
                           narrow ? 'justify-center' : 'px-2.5',
                           isActive
-                            ? 'bg-[#22403C] text-white before:absolute before:-left-3 before:top-2 before:h-5 before:w-[3px] before:rounded-r before:bg-[#5FC1B2]'
-                            : 'text-[#B5C2C0] hover:bg-ink-soft hover:text-white',
+                            ? 'bg-[#223160] text-white before:absolute before:-left-3 before:top-2 before:h-5 before:w-[3px] before:rounded-r before:bg-[#7FA6F0]'
+                            : 'text-[#B2BCD4] hover:bg-ink-soft hover:text-white',
                         )
                       }
                     >
@@ -217,7 +217,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className={clsx('shrink-0 border-t border-ink-line', narrow ? 'p-2' : 'p-3')}>
           <div className={clsx('flex items-center gap-2.5', narrow && 'flex-col')}>
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2A4743] text-xs font-semibold text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2A3A6B] text-xs font-semibold text-white"
               title={user?.name}
             >
               {initials(user?.name)}
@@ -225,11 +225,11 @@ export function Layout({ children }: { children: ReactNode }) {
             {!narrow && (
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium text-white">{user?.name}</div>
-                <div className="text-2xs text-[#8EA19E]">{user ? ROLE_LABELS[user.role] : ''}</div>
+                <div className="text-2xs text-[#8B97B5]">{user ? ROLE_LABELS[user.role] : ''}</div>
               </div>
             )}
             <button
-              className="rounded-md p-1.5 text-[#9FB0AD] hover:bg-ink-soft hover:text-white"
+              className="rounded-md p-1.5 text-[#9AA6C2] hover:bg-ink-soft hover:text-white"
               onClick={handleLogout}
               title="Sair"
               aria-label="Sair"

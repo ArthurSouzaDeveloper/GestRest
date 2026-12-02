@@ -10,9 +10,9 @@
 :root {
   color-scheme: light;
 
-  --gr-primary: 14 94 87;        /* #0E5E57  verde-petróleo */
-  --gr-primary-hover: 11 74 68;  /* #0B4A44 */
-  --gr-primary-soft: 238 245 243;/* #EEF5F3 */
+  --gr-primary: 30 58 138;       /* #1E3A8A  azul escuro do GestRest */
+  --gr-primary-hover: 27 52 120; /* #1B3478 */
+  --gr-primary-soft: 239 244 255;/* #EFF4FF */
   --gr-secondary: 65 65 61;      /* #41413D  ações secundárias */
 
   --gr-bg: 247 247 245;          /* #F7F7F5  fundo da aplicação */
@@ -28,18 +28,18 @@
   --gr-danger: 166 59 49;        /* #A63B31 */
   --gr-info: 50 93 138;          /* #325D8A */
 
-  /* Navegação lateral (tinta escura esverdeada) */
-  --gr-ink: 16 31 29;            /* #101F1D */
-  --gr-ink-soft: 28 48 45;       /* #1C302D */
-  --gr-ink-line: 39 61 58;       /* #273D3A */
+  /* Navegação lateral (azul-marinho escuro, da mesma família do primary) */
+  --gr-ink: 15 23 48;            /* #0F1730 */
+  --gr-ink-soft: 25 36 68;       /* #192444 */
+  --gr-ink-line: 36 49 87;       /* #243157 */
 
   /* Cor principal consumida pelo token `brand` — o site público sobrescreve com a
      cor do restaurante (lib/publicBrand.ts). */
-  --brand-rgb: 14 94 87;
-  --brand-50: #EEF5F3;
-  --brand-100: #D3E7E2;
-  --brand-600: #0B4A44;
-  --brand-700: #083733;
+  --brand-rgb: 30 58 138;
+  --brand-50: #EFF4FF;
+  --brand-100: #DBE6FE;
+  --brand-600: #1B3478;
+  --brand-700: #172C66;
 }
 
 html, body {
