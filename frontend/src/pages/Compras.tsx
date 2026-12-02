@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../lib/api';
+import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
-import { Card, Modal, PageHeader, Spinner } from '../components/ui';
+import { Card, EmptyState, Modal, PageHeader, Spinner } from '../components/ui';
 
 /**
  * Compras e fornecedores. Fecha o ciclo do custo: o que foi pedido, o que de fato chegou
@@ -74,11 +74,6 @@ interface Suggestion {
 const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR');
 const qty = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 
-function erro(e: unknown): string {
-  const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-  return message ?? 'Não deu pra concluir. Tente de novo.';
-}
-
 // ── Fornecedores ──
 function Suppliers({ onClose }: { onClose: () => void }) {
   const client = useQueryClient();
@@ -102,13 +97,13 @@ function Suppliers({ onClose }: { onClose: () => void }) {
       setError(null);
       invalidate();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   const archive = useMutation({
     mutationFn: async (id: string) => (await api.delete(`/purchasing/suppliers/${id}`)).data,
     onSuccess: invalidate,
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   return (
@@ -149,13 +144,13 @@ function Suppliers({ onClose }: { onClose: () => void }) {
       ) : data.length === 0 ? (
         <p className="text-sm">Nenhum fornecedor cadastrado.</p>
       ) : (
-        <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-800">
+        <ul className="divide-y divide-gray-100 text-sm">
           {data.map((supplier) => (
             <li key={supplier.id} className="flex items-center justify-between gap-2 py-2">
               <span>
                 <span className="font-medium">{supplier.name}</span>
                 {supplier.phone && (
-                  <span className="text-gray-900 dark:text-gray-100"> · {supplier.phone}</span>
+                  <span className="text-gray-500"> · {supplier.phone}</span>
                 )}
               </span>
               <button
@@ -168,7 +163,7 @@ function Suppliers({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-gray-900 dark:text-gray-100">
+      <p className="mt-3 text-xs text-gray-500">
         Arquivar tira o fornecedor da lista, mas as compras feitas com ele continuam no
         histórico.
       </p>
@@ -228,7 +223,7 @@ function NewPurchase({
       client.invalidateQueries({ queryKey: ['purchase-suggestions'] });
       onClose();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   const valid = items.some((item) => item.ingredientId && Number(item.quantity) > 0);
@@ -335,13 +330,13 @@ function NewPurchase({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <div className="flex items-center justify-between border-t border-gray-100 pt-3 dark:border-gray-800">
+        <div className="flex items-center justify-between border-t border-gray-100 pt-3">
           <span className="font-medium">Total pedido: {brl(total)}</span>
           <button className="btn-primary" disabled={!valid || create.isPending} onClick={() => create.mutate()}>
             Registrar compra
           </button>
         </div>
-        <p className="text-xs text-gray-900 dark:text-gray-100">
+        <p className="text-xs text-gray-500">
           A compra registrada não mexe no estoque. O saldo só muda quando a mercadoria for
           conferida no recebimento.
         </p>
@@ -383,13 +378,13 @@ function Receive({ purchase, onClose }: { purchase: Purchase; onClose: () => voi
       client.invalidateQueries({ queryKey: ['expenses'] });
       onClose();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   return (
     <Modal open onClose={onClose} title={`Conferir recebimento${purchase.supplierName ? ` — ${purchase.supplierName}` : ''}`} wide>
       <div className="space-y-3">
-        <p className="text-sm text-gray-900 dark:text-gray-100">
+        <p className="text-sm text-gray-500">
           Confira quanto chegou de cada item. O que você informar aqui é o que entra no
           estoque, e o valor do que chegou é o que vira despesa.
         </p>
@@ -399,7 +394,7 @@ function Receive({ purchase, onClose }: { purchase: Purchase; onClose: () => voi
             <div key={item.id} className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <div className="font-medium">{item.ingredient.name}</div>
-                <div className="text-xs text-gray-900 dark:text-gray-100">
+                <div className="text-xs text-gray-500">
                   Pedido: {qty(item.quantity)}
                   {item.ingredient.unit ? ` ${item.ingredient.unit}` : ''} · {brl(item.unitCost)} por
                   {item.ingredient.unit ? ` ${item.ingredient.unit}` : ' unidade'}
@@ -439,7 +434,7 @@ function Receive({ purchase, onClose }: { purchase: Purchase; onClose: () => voi
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <div className="flex items-center justify-between border-t border-gray-100 pt-3 dark:border-gray-800">
+        <div className="flex items-center justify-between border-t border-gray-100 pt-3">
           <span className="font-medium">
             Pedido {brl(purchase.total)} · chegou {brl(total)}
           </span>
@@ -447,7 +442,7 @@ function Receive({ purchase, onClose }: { purchase: Purchase; onClose: () => voi
             Confirmar recebimento
           </button>
         </div>
-        <p className="text-xs text-gray-900 dark:text-gray-100">
+        <p className="text-xs text-gray-500">
           O recebimento não pode ser desfeito por aqui: se der entrada errado, corrija com um
           lançamento de inventário no Estoque, que fica registrado no extrato.
         </p>
@@ -536,42 +531,42 @@ export default function Compras() {
 
       {isLoading ? (
         <Spinner />
+      ) : purchases.length === 0 ? (
+        <Card>
+          <EmptyState title="Nenhuma compra registrada ainda">
+            Registre o que você pede ao fornecedor. O estoque só muda quando a mercadoria for
+            conferida no recebimento.
+          </EmptyState>
+        </Card>
       ) : (
         <Card className="!p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:border-gray-800 dark:text-gray-100">
+            <table className="table-pro min-w-[720px]">
+              <thead>
                 <tr>
-                  <th className="p-3">Quando</th>
-                  <th className="p-3">Fornecedor</th>
-                  <th className="p-3">Itens</th>
-                  <th className="p-3 text-right">Pedido</th>
-                  <th className="p-3 text-right">Chegou</th>
-                  <th className="p-3">Situação</th>
-                  <th className="p-3" />
+                  <th>Quando</th>
+                  <th>Fornecedor</th>
+                  <th>Itens</th>
+                  <th className="text-right">Pedido</th>
+                  <th className="text-right">Chegou</th>
+                  <th>Situação</th>
+                  <th  />
                 </tr>
               </thead>
               <tbody>
-                {purchases.length === 0 && (
-                  <tr>
-                    <td className="p-4" colSpan={7}>
-                      Nenhuma compra registrada ainda.
-                    </td>
-                  </tr>
-                )}
                 {purchases.map((purchase) => (
-                  <tr key={purchase.id} className="border-b border-gray-50 dark:border-gray-800">
-                    <td className="p-3 text-gray-900 dark:text-gray-100">{dateTime(purchase.createdAt)}</td>
-                    <td className="p-3 font-medium">{purchase.supplierName ?? '—'}</td>
-                    <td className="p-3 text-gray-900 dark:text-gray-100">
+                  <tr key={purchase.id}>
+                    <td className="text-gray-500">{dateTime(purchase.createdAt)}</td>
+                    <td className="font-medium">{purchase.supplierName ?? '—'}</td>
+                    <td className="text-gray-500">
                       {purchase.items.map((item) => item.ingredient.name).join(', ')}
                     </td>
-                    <td className="p-3 text-right">{brl(purchase.total)}</td>
-                    <td className="p-3 text-right">
+                    <td className="text-right">{brl(purchase.total)}</td>
+                    <td className="text-right">
                       {purchase.status === 'RECEIVED' ? brl(purchase.receivedTotal) : '—'}
                     </td>
-                    <td className="p-3">{statusLabels[purchase.status]}</td>
-                    <td className="p-3 text-right">
+                    <td>{statusLabels[purchase.status]}</td>
+                    <td className="text-right">
                       {(purchase.status === 'DRAFT' || purchase.status === 'ORDERED') && (
                         <div className="flex justify-end gap-3">
                           <button

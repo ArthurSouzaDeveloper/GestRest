@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../lib/api';
+import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
 import { Card, Modal, PageHeader, Spinner } from '../components/ui';
 import type { Product } from '../types';
@@ -52,11 +52,6 @@ interface Cmv {
 }
 
 const qty = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
-
-function erro(e: unknown): string {
-  const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-  return message ?? 'Não deu pra salvar. Tente de novo.';
-}
 
 function isoDay(offsetDays: number): string {
   const date = new Date();
@@ -123,7 +118,7 @@ function RecipeEditor({
       setError(null);
       invalidate();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   const saveDirect = useMutation({
@@ -138,7 +133,7 @@ function RecipeEditor({
       setError(null);
       invalidate();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   return (
@@ -147,7 +142,7 @@ function RecipeEditor({
         <Spinner />
       ) : (
         <div className="space-y-4">
-          <div className="rounded-md bg-gray-50 p-3 text-sm dark:bg-gray-800/50">
+          <div className="rounded-md bg-gray-50 p-3 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
               <span>Preço de venda: {brl(data.product.price)}</span>
               <span>
@@ -218,7 +213,7 @@ function RecipeEditor({
                         }
                       />
                     </div>
-                    <span className="w-24 pb-2 text-right text-sm text-gray-900 dark:text-gray-100">
+                    <span className="w-24 pb-2 text-right text-sm text-gray-500">
                       {ingredient?.cost != null
                         ? brl((Number(line.quantity) || 0) * ingredient.cost)
                         : '—'}
@@ -240,7 +235,7 @@ function RecipeEditor({
               </button>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 dark:border-gray-800">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
               <span className="text-sm">
                 Custo pela ficha: <span className="font-medium">{brl(preview.cost)}</span>
                 {!preview.complete && (
@@ -257,9 +252,9 @@ function RecipeEditor({
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-3 dark:border-gray-800">
+          <div className="border-t border-gray-100 pt-3">
             <h3 className="mb-1 font-medium">Ou um custo direto</h3>
-            <p className="mb-2 text-xs text-gray-900 dark:text-gray-100">
+            <p className="mb-2 text-xs text-gray-500">
               Para o que você compra pronto e revende (refrigerante, água). A ficha técnica, quando
               existe, tem preferência sobre este valor.
             </p>
@@ -345,32 +340,32 @@ export default function Custos() {
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Vendido</div>
+              <div className="text-xs uppercase text-gray-500">Vendido</div>
               <div className="text-xl font-semibold">{brl(cmv.soldValue)}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">pedidos pagos no período</div>
+              <div className="text-xs text-gray-500">pedidos pagos no período</div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Custo da mercadoria</div>
+              <div className="text-xs uppercase text-gray-500">Custo da mercadoria</div>
               <div className="text-xl font-semibold">{brl(cmv.cost)}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">só do que tem custo cadastrado</div>
+              <div className="text-xs text-gray-500">só do que tem custo cadastrado</div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">CMV</div>
+              <div className="text-xs uppercase text-gray-500">CMV</div>
               <div className="text-xl font-semibold">
                 {cmv.cmvPercent !== null ? `${cmv.cmvPercent}%` : '—'}
               </div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">
+              <div className="text-xs text-gray-500">
                 sobre o que tem custo conhecido
               </div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Cobertura</div>
+              <div className="text-xs uppercase text-gray-500">Cobertura</div>
               <div
                 className={`text-xl font-semibold ${cmv.coverage.percent < 80 ? 'text-amber-600' : ''}`}
               >
                 {cmv.coverage.percent}%
               </div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">
+              <div className="text-xs text-gray-500">
                 {cmv.coverage.unitsWithCost} de {cmv.coverage.unitsTotal} itens vendidos
               </div>
             </Card>
@@ -379,7 +374,7 @@ export default function Custos() {
           {cmv.coverage.percent < 100 && cmv.coverage.missing.length > 0 && (
             <Card className="mb-4 border-l-4 border-l-amber-500">
               <h2 className="mb-1 font-medium">Falta cadastrar o custo destes</h2>
-              <p className="mb-2 text-xs text-gray-900 dark:text-gray-100">
+              <p className="mb-2 text-xs text-gray-500">
                 Eles ficaram de fora da conta — não entraram como custo zero. Enquanto a cobertura
                 não subir, o CMV acima vale só para a parte coberta.
               </p>
@@ -389,7 +384,7 @@ export default function Custos() {
                   return (
                     <button
                       key={item.name}
-                      className="rounded-full bg-gray-100 px-3 py-1 text-xs hover:bg-gray-200 disabled:opacity-60 dark:bg-gray-800 dark:hover:bg-gray-700"
+                      className="rounded-full bg-gray-100 px-3 py-1 text-xs hover:bg-gray-200 disabled:opacity-60"
                       disabled={!id}
                       onClick={() => id && setEditing(id)}
                     >
@@ -411,12 +406,12 @@ export default function Custos() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <ul className="divide-y divide-gray-100 text-sm dark:divide-gray-800">
+        <ul className="divide-y divide-gray-100 text-sm">
           {filtered.map((product) => (
             <li key={product.id} className="flex items-center justify-between gap-2 py-2">
               <span>
                 <span className="font-medium">{product.name}</span>
-                <span className="text-gray-900 dark:text-gray-100"> · {brl(product.price)}</span>
+                <span className="text-gray-500"> · {brl(product.price)}</span>
               </span>
               <button
                 className="text-xs font-medium text-blue-600 hover:underline"
@@ -429,7 +424,7 @@ export default function Custos() {
           {filtered.length === 0 && <li className="py-2">Nenhum produto encontrado.</li>}
         </ul>
         {!search && products.length > 30 && (
-          <p className="mt-2 text-xs text-gray-900 dark:text-gray-100">
+          <p className="mt-2 text-xs text-gray-500">
             Mostrando os 30 primeiros. Use a busca para achar os outros.
           </p>
         )}

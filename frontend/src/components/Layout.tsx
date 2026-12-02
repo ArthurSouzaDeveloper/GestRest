@@ -14,6 +14,11 @@ import {
   Menu,
   Bike,
   MapPinned,
+  Boxes,
+  ShoppingCart,
+  Receipt,
+  Calculator,
+  Contact,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -72,6 +77,13 @@ const NAV: NavGroup[] = [
     label: 'Gestão',
     items: [
       { to: '/produtos', label: 'Cardápio', icon: Package, roles: ALL_STAFF },
+      { to: '/estoque', label: 'Estoque', icon: Boxes, roles: ALL_STAFF },
+      { to: '/compras', label: 'Compras', icon: ShoppingCart, roles: ALL_STAFF },
+      { to: '/custos', label: 'Custos e CMV', icon: Calculator, roles: ALL_STAFF },
+      { to: '/financeiro', label: 'Financeiro', icon: Receipt, roles: ALL_STAFF },
+      // Clientes guarda dado pessoal (telefone, CPF, endereço), por isso só o administrador
+      // enxerga — é a mesma régua da rota no backend.
+      { to: '/clientes', label: 'Clientes', icon: Contact, roles: ['ADMIN'] },
       { to: '/usuarios', label: 'Equipe', icon: Users, roles: ALL_STAFF },
       { to: '/relatorios', label: 'Relatórios', icon: BarChart3, roles: ALL_STAFF },
       { to: '/auditoria', label: 'Auditoria', icon: ShieldCheck, roles: ALL_STAFF },

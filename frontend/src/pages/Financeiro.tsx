@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../lib/api';
+import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
 import { Card, Modal, PageHeader, Spinner } from '../components/ui';
 
@@ -57,11 +57,6 @@ interface Cashflow {
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—');
 const dayLabel = (key: string) => key.split('-').reverse().slice(0, 2).join('/');
 
-function erro(e: unknown): string {
-  const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-  return message ?? 'Não deu pra concluir. Tente de novo.';
-}
-
 function isoDay(offsetDays: number): string {
   const date = new Date();
   date.setDate(date.getDate() + offsetDays);
@@ -95,7 +90,7 @@ function NewExpense({ onClose }: { onClose: () => void }) {
       client.invalidateQueries({ queryKey: ['cashflow'] });
       onClose();
     },
-    onError: (e) => setError(erro(e)),
+    onError: (e) => setError(apiError(e)),
   });
 
   const valid = form.description.trim().length > 0 && Number(form.amount) > 0;
@@ -160,7 +155,7 @@ function NewExpense({ onClose }: { onClose: () => void }) {
         <button className="btn-primary w-full" disabled={!valid || create.isPending} onClick={() => create.mutate()}>
           Lançar
         </button>
-        <p className="text-xs text-gray-900 dark:text-gray-100">
+        <p className="text-xs text-gray-500">
           Despesa paga entra no fluxo de caixa na data do pagamento. Sem marcar como paga, ela
           fica como conta a pagar.
         </p>
@@ -207,34 +202,34 @@ function ExpenseList({ pendingOnly, from, to }: { pendingOnly: boolean; from: st
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:border-gray-800 dark:text-gray-100">
+      <table className="table-pro min-w-[640px]">
+              <thead>
           <tr>
-            <th className="p-3">Descrição</th>
-            <th className="p-3">Tipo</th>
-            <th className="p-3">{pendingOnly ? 'Vencimento' : 'Pago em'}</th>
-            <th className="p-3 text-right">Valor</th>
-            <th className="p-3" />
+            <th>Descrição</th>
+            <th>Tipo</th>
+            <th>{pendingOnly ? 'Vencimento' : 'Pago em'}</th>
+            <th className="text-right">Valor</th>
+            <th  />
           </tr>
         </thead>
         <tbody>
           {data.map((expense) => (
-            <tr key={expense.id} className="border-b border-gray-50 dark:border-gray-800">
-              <td className="p-3 font-medium">
+            <tr key={expense.id}>
+              <td className="font-medium">
                 {expense.description}
                 {expense.supplierName && (
-                  <span className="font-normal text-gray-900 dark:text-gray-100"> · {expense.supplierName}</span>
+                  <span className="font-normal text-gray-500"> · {expense.supplierName}</span>
                 )}
                 {expense.overdue && <span className="ml-2 text-xs font-medium text-red-600">vencida</span>}
               </td>
-              <td className="p-3 text-gray-900 dark:text-gray-100">
+              <td className="text-gray-500">
                 {categoryLabels[expense.category] ?? expense.category}
               </td>
-              <td className="p-3 text-gray-900 dark:text-gray-100">
+              <td className="text-gray-500">
                 {day(pendingOnly ? expense.dueDate : expense.paidAt)}
               </td>
-              <td className="p-3 text-right font-medium">{brl(expense.amount)}</td>
-              <td className="p-3 text-right">
+              <td className="text-right font-medium">{brl(expense.amount)}</td>
+              <td className="text-right">
                 <div className="flex justify-end gap-3">
                   <button
                     className="text-xs font-medium text-blue-600 hover:underline"
@@ -302,30 +297,30 @@ export default function Financeiro() {
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Entrou</div>
+              <div className="text-xs uppercase text-gray-500">Entrou</div>
               <div className="text-xl font-semibold text-emerald-600">{brl(data.totals.in)}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">
+              <div className="text-xs text-gray-500">
                 {data.totals.paidOrders} pedidos pagos
               </div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Saiu</div>
+              <div className="text-xs uppercase text-gray-500">Saiu</div>
               <div className="text-xl font-semibold text-red-600">{brl(data.totals.out)}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">despesas pagas no período</div>
+              <div className="text-xs text-gray-500">despesas pagas no período</div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">Sobrou no caixa</div>
+              <div className="text-xs uppercase text-gray-500">Sobrou no caixa</div>
               <div
                 className={`text-xl font-semibold ${data.totals.net < 0 ? 'text-red-600' : ''}`}
               >
                 {brl(data.totals.net)}
               </div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">entrou menos saiu</div>
+              <div className="text-xs text-gray-500">entrou menos saiu</div>
             </Card>
             <Card>
-              <div className="text-xs uppercase text-gray-900 dark:text-gray-100">A pagar</div>
+              <div className="text-xs uppercase text-gray-500">A pagar</div>
               <div className="text-xl font-semibold text-amber-600">{brl(data.pending.total)}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">
+              <div className="text-xs text-gray-500">
                 {data.pending.count} {data.pending.count === 1 ? 'conta em aberto' : 'contas em aberto'}
               </div>
             </Card>
@@ -351,7 +346,7 @@ export default function Financeiro() {
               <div className="space-y-1">
                 {data.byDay.map((row) => (
                   <div key={row.day} className="flex items-center gap-2 text-xs">
-                    <span className="w-12 shrink-0 text-gray-900 dark:text-gray-100">{dayLabel(row.day)}</span>
+                    <span className="w-12 shrink-0 text-gray-900">{dayLabel(row.day)}</span>
                     <div className="flex-1">
                       <div
                         className="h-2 rounded bg-emerald-500"
@@ -366,7 +361,7 @@ export default function Financeiro() {
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-gray-900 dark:text-gray-100">
+              <p className="mt-2 text-xs text-gray-500">
                 Barra verde é o que entrou, vermelha o que saiu, e o valor à direita é a diferença
                 do dia.
               </p>
@@ -374,7 +369,7 @@ export default function Financeiro() {
           )}
 
           <Card className="!p-0">
-            <div className="flex gap-1 border-b border-gray-100 p-2 dark:border-gray-800">
+            <div className="flex gap-1 border-b border-gray-100 p-2">
               <button
                 className={tab === 'pending' ? 'btn-primary' : 'btn-secondary'}
                 onClick={() => setTab('pending')}
@@ -391,7 +386,7 @@ export default function Financeiro() {
             <ExpenseList pendingOnly={tab === 'pending'} from={from} to={to} />
           </Card>
 
-          <p className="mt-3 text-xs text-gray-900 dark:text-gray-100">
+          <p className="mt-3 text-xs text-gray-500">
             Esta conta é fluxo de caixa: o que entrou e o que saiu de verdade, nas datas de
             pagamento. Não é resultado contábil (DRE) — não tem rateio, competência nem
             depreciação.

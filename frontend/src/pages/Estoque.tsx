@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
-import { Card, Modal, PageHeader, Spinner } from '../components/ui';
+import { Card, EmptyState, Modal, PageHeader, Spinner } from '../components/ui';
 
 /**
  * Estoque de insumos por quantidade. O saldo nunca é digitado direto: toda alteração é um
@@ -72,7 +72,7 @@ function MovementForm({ ingredient, onClose }: { ingredient: StockRow; onClose: 
     <Modal open onClose={onClose} title={`Lançar — ${ingredient.name}`}>
       <div className="space-y-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">Tipo</span>
+          <span className="label">Tipo</span>
           <select
             className="input"
             value={type}
@@ -87,7 +87,7 @@ function MovementForm({ ingredient, onClose }: { ingredient: StockRow; onClose: 
         </label>
 
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">
+          <span className="label">
             {type === 'ADJUSTMENT' ? `Quantidade contada (${ingredient.unit})` : `Quantidade (${ingredient.unit})`}
           </span>
           <input
@@ -99,7 +99,7 @@ function MovementForm({ ingredient, onClose }: { ingredient: StockRow; onClose: 
         </label>
 
         {type === 'ADJUSTMENT' && (
-          <p className="text-xs text-gray-900 dark:text-gray-100">
+          <p className="text-xs text-gray-500">
             O inventário define o saldo pelo que você contou. Saldo atual:{' '}
             {qty(ingredient.quantity, ingredient.unit)}.
           </p>
@@ -107,7 +107,7 @@ function MovementForm({ ingredient, onClose }: { ingredient: StockRow; onClose: 
 
         {type === 'PURCHASE' && (
           <label className="block text-sm">
-            <span className="mb-1 block text-gray-900 dark:text-gray-100">
+            <span className="label">
               Custo por {ingredient.unit} (opcional)
             </span>
             <input
@@ -116,14 +116,14 @@ function MovementForm({ ingredient, onClose }: { ingredient: StockRow; onClose: 
               value={unitCost}
               onChange={(e) => setUnitCost(e.target.value)}
             />
-            <span className="mt-1 block text-xs text-gray-900 dark:text-gray-100">
+            <span className="mt-1 block text-xs text-gray-500">
               Informando o custo, ele passa a valer para a ficha técnica e o CMV.
             </span>
           </label>
         )}
 
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">Observação (opcional)</span>
+          <span className="label">Observação (opcional)</span>
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
 
@@ -164,7 +164,7 @@ function Statement({ ingredient, onClose }: { ingredient: StockRow; onClose: () 
         <p className="text-sm">Nenhum lançamento ainda.</p>
       ) : (
         <table className="w-full text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase dark:border-gray-800">
+          <thead className="border-b border-gray-100 text-left text-xs uppercase">
             <tr>
               <th className="py-2">Quando</th>
               <th className="py-2">Tipo</th>
@@ -175,17 +175,17 @@ function Statement({ ingredient, onClose }: { ingredient: StockRow; onClose: () 
           </thead>
           <tbody>
             {data.movements.map((movement) => (
-              <tr key={movement.id} className="border-b border-gray-50 dark:border-gray-800">
+              <tr key={movement.id}>
                 <td className="py-2">{new Date(movement.createdAt).toLocaleString('pt-BR')}</td>
                 <td className="py-2">
                   {MOVEMENT_LABELS[movement.type]}
                   {movement.note && (
-                    <span className="block text-xs text-gray-900 dark:text-gray-100">{movement.note}</span>
+                    <span className="block text-xs text-gray-500">{movement.note}</span>
                   )}
                 </td>
                 <td className="py-2 text-right">{qty(movement.quantity, ingredient.unit)}</td>
                 <td className="py-2 text-right font-medium">{qty(movement.balanceAfter, ingredient.unit)}</td>
-                <td className="py-2 text-gray-900 dark:text-gray-100">
+                <td className="py-2 text-gray-900">
                   {movement.orderNumber ? `Venda #${movement.orderNumber}` : (movement.user ?? 'Automático')}
                 </td>
               </tr>
@@ -222,23 +222,23 @@ function Settings({ ingredient, onClose }: { ingredient: StockRow; onClose: () =
     <Modal open onClose={onClose} title={`Cadastro — ${ingredient.name}`}>
       <div className="space-y-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">Unidade (kg, L, un, cx...)</span>
+          <span className="label">Unidade (kg, L, un, cx...)</span>
           <input className="input" value={unit} onChange={(e) => setUnit(e.target.value)} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">Estoque mínimo (opcional)</span>
+          <span className="label">Estoque mínimo (opcional)</span>
           <input
             className="input"
             inputMode="decimal"
             value={minQuantity}
             onChange={(e) => setMinQuantity(e.target.value)}
           />
-          <span className="mt-1 block text-xs text-gray-900 dark:text-gray-100">
+          <span className="mt-1 block text-xs text-gray-500">
             Chegando nesse valor, o insumo entra na lista de reposição.
           </span>
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-gray-900 dark:text-gray-100">Custo por unidade (opcional)</span>
+          <span className="label">Custo por unidade (opcional)</span>
           <input className="input" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -291,42 +291,43 @@ export default function Estoque() {
 
       {isLoading ? (
         <Spinner />
+      ) : data.length === 0 ? (
+        <Card>
+          <EmptyState title={lowOnly ? 'Nada para repor' : 'Nenhum insumo cadastrado ainda'}>
+            {lowOnly
+              ? 'Nenhum insumo está no mínimo ou abaixo dele.'
+              : 'Os insumos vêm do cadastro de produtos — cadastre lá o que entra em cada item.'}
+          </EmptyState>
+        </Card>
       ) : (
         <Card className="!p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:border-gray-800 dark:text-gray-100">
+            <table className="table-pro min-w-[720px]">
+              <thead>
                 <tr>
-                  <th className="p-3">Insumo</th>
-                  <th className="p-3 text-right">Saldo</th>
-                  <th className="p-3 text-right">Mínimo</th>
-                  <th className="p-3 text-right">Custo</th>
-                  <th className="p-3">No cardápio</th>
-                  <th className="p-3" />
+                  <th>Insumo</th>
+                  <th className="text-right">Saldo</th>
+                  <th className="text-right">Mínimo</th>
+                  <th className="text-right">Custo</th>
+                  <th>No cardápio</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {data.length === 0 && (
-                  <tr>
-                    <td className="p-4" colSpan={6}>
-                      {lowOnly ? 'Nada para repor.' : 'Nenhum insumo cadastrado ainda.'}
-                    </td>
-                  </tr>
-                )}
                 {data.map((row) => (
-                  <tr key={row.id} className="border-b border-gray-50 dark:border-gray-800">
-                    <td className="p-3 font-medium">{row.name}</td>
-                    <td className={`p-3 text-right ${row.belowMinimum ? 'font-semibold text-yellow-700' : ''}`}>
+                  <tr key={row.id}>
+                    <td className="font-medium">{row.name}</td>
+                    <td className={`text-right ${row.belowMinimum ? 'font-semibold text-yellow-700' : ''}`}>
                       {qty(row.quantity, row.unit)}
                     </td>
-                    <td className="p-3 text-right text-gray-900 dark:text-gray-100">
+                    <td className="text-right text-gray-900">
                       {row.minQuantity !== null ? qty(row.minQuantity, row.unit) : '—'}
                     </td>
-                    <td className="p-3 text-right text-gray-900 dark:text-gray-100">
+                    <td className="text-right text-gray-900">
                       {row.cost !== null ? `${brl(row.cost)}/${row.unit}` : '—'}
                     </td>
-                    <td className="p-3">{row.inStock ? 'Sim' : 'Em falta'}</td>
-                    <td className="p-3">
+                    <td>{row.inStock ? 'Sim' : 'Em falta'}</td>
+                    <td>
                       <div className="flex justify-end gap-2">
                         <button className="btn-secondary !py-1" onClick={() => setMovementFor(row)}>
                           Lançar
@@ -347,7 +348,7 @@ export default function Estoque() {
         </Card>
       )}
 
-      <p className="mt-3 text-sm text-gray-900 dark:text-gray-100">
+      <p className="mt-3 text-sm text-gray-500">
         O saldo muda só por lançamento, e cada um fica no extrato. Um lançamento errado se corrige com um
         inventário, não apagando. Ficar sem saldo não tira o insumo do cardápio: isso continua sendo a chave
         "Em falta" no cardápio.
