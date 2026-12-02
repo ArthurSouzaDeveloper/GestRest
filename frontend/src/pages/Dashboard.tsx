@@ -105,6 +105,12 @@ export default function Dashboard() {
     queryKey: ['products'],
     queryFn: async () => (await api.get<Product[]>('/catalog/products')).data,
   });
+  // Insumo no mínimo é coisa de reposição, diferente de "em falta" (que tira do cardápio).
+  const lowStock = useQuery({
+    queryKey: ['stock', 'low'],
+    queryFn: async () =>
+      (await api.get<{ id: string; name: string }[]>('/catalog/stock', { params: { low: 'true' } })).data,
+  });
 
   const data = summary.data;
   const now = Date.now();
@@ -142,6 +148,17 @@ export default function Dashboard() {
         .map((i) => i.name)
         .join(', '),
       to: '/produtos',
+    });
+  const low = lowStock.data ?? [];
+  if (low.length > 0)
+    alerts.push({
+      tone: 'warning',
+      title: `${low.length} ${low.length === 1 ? 'insumo está' : 'insumos estão'} no mínimo`,
+      detail: low
+        .slice(0, 4)
+        .map((i) => i.name)
+        .join(', '),
+      to: '/compras',
     });
   if (unavailable.length > 0)
     alerts.push({

@@ -7,6 +7,8 @@ import { logoUpload } from '../middlewares/upload.middleware';
 import { dashboardService } from '../../application/services/dashboard.service';
 import { userService } from '../../application/services/user.service';
 import { customerService } from '../../application/services/customer.service';
+import { reportsService } from '../../application/services/reports.service';
+import { recipeService } from '../../application/services/recipe.service';
 import { auditService } from '../../application/services/audit.service';
 import { superadminService } from '../../application/services/superadmin.service';
 import { brandingService } from '../../application/services/branding.service';
@@ -69,11 +71,51 @@ userRouter.delete(
   }),
 );
 
-// ── Clientes (LGPD — direito do titular à eliminação, ver customer.service.ts) ──
-// Só ADMIN: é uma ação irreversível, tratada como decisão administrativa, não operacional.
+// ── Relatórios ──
+// Período obrigatório em todo relatório: um número sem período foi justamente o problema
+// da tela antiga, que mostrava o acumulado de sempre ao lado do faturamento do dia.
+export const reportsRouter = Router();
+reportsRouter.use(authenticate, authorize(Role.ADMIN, Role.MANAGER));
+reportsRouter.get(
+  '/sales',
+  asyncHandler(async (req, res) => {
+    const from = parseDate(req.query.from) ?? defaultReportFrom();
+    const to = parseDate(req.query.to, 'end') ?? new Date();
+    if (from > to) throw new AppError('A data inicial é maior que a final');
+    res.json(await reportsService.sales(ctx(req).tenantId, { from, to }));
+  }),
+);
+
+reportsRouter.get(
+  '/cmv',
+  asyncHandler(async (req, res) => {
+    const from = parseDate(req.query.from) ?? defaultReportFrom();
+    const to = parseDate(req.query.to, 'end') ?? new Date();
+    if (from > to) throw new AppError('A data inicial é maior que a final');
+    res.json(await recipeService.cmv(ctx(req).tenantId, { from, to }));
+  }),
+);
+
+// ── Clientes (lista, histórico e LGPD — ver customer.service.ts) ──
+// Só ADMIN: inclui dado pessoal de cliente e a anonimização, que é irreversível.
 export const customerRouter = Router();
 customerRouter.use(authenticate, authorize(Role.ADMIN));
-customerRouter.get('/', asyncHandler(async (req, res) => res.json(await customerService.list(ctx(req).tenantId))));
+customerRouter.get(
+  '/',
+  asyncHandler(async (req, res) =>
+    res.json(
+      await customerService.list(ctx(req).tenantId, {
+        search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      }),
+    ),
+  ),
+);
+customerRouter.get(
+  '/:id/history',
+  asyncHandler(async (req, res) =>
+    res.json(await customerService.history(ctx(req).tenantId, req.params.id)),
+  ),
+);
 customerRouter.post(
   '/:id/anonymize',
   asyncHandler(async (req, res) =>
@@ -86,6 +128,14 @@ customerRouter.post(
 /** Só aceita um valor que é mesmo uma AuditAction; qualquer outro vira "sem filtro". */
 function parseAuditAction(value: unknown): AuditAction | undefined {
   return typeof value === 'string' && value in AuditAction ? (value as AuditAction) : undefined;
+}
+
+/** Padrão dos relatórios: últimos 30 dias, a janela que o dono olha pra decidir compra. */
+function defaultReportFrom(): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  d.setHours(0, 0, 0, 0);
+  return d;
 }
 
 /** Dia (AAAA-MM-DD) ou data ISO do filtro; `edge: 'end'` leva pro fim do dia. */

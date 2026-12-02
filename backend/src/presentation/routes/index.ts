@@ -5,11 +5,13 @@ import tableRoutes from './table.routes';
 import orderRoutes from './order.routes';
 import productionRoutes from './production.routes';
 import publicOrderRoutes from './public.routes';
+import purchasingRoutes from './purchasing.routes';
 import {
   auditRouter,
   customerRouter,
   dashboardRouter,
   publicRouter,
+  reportsRouter,
   superadminRouter,
   userRouter,
 } from './misc.routes';
@@ -29,6 +31,8 @@ api.use('/production', productionRoutes);
 api.use('/dashboard', dashboardRouter);
 api.use('/users', userRouter);
 api.use('/customers', customerRouter);
+api.use('/purchasing', purchasingRoutes);
+api.use('/reports', reportsRouter);
 api.use('/audit', auditRouter);
 
 export default api;

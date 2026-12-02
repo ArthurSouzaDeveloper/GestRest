@@ -4,6 +4,7 @@ import { AppError, ConflictError, NotFoundError } from '../../utils/errors';
 import { emitTenant, ROOMS } from '../../socket';
 import { auditService } from './audit.service';
 import { computeTotals, orderInclude, serializeOrder, syncTableStatus } from './order.helpers';
+import { stockService } from './stock.service';
 
 interface PaymentLine {
   method: PaymentMethod;
@@ -103,6 +104,11 @@ export const paymentService = {
         automatic: opts.automatic ?? false,
       },
     });
+
+    // Baixa de estoque pela ficha técnica, se o restaurante tiver isso ligado. Fica FORA
+    // da transação e não propaga erro de propósito: uma falha de estoque não pode derrubar
+    // uma venda já cobrada (ver stock.service.ts#consumeForOrder).
+    await stockService.consumeForOrder(ctx.tenantId, orderId);
 
     const updated = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
     const payload = updated ? serializeOrder(updated) : null;
