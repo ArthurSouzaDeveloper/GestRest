@@ -176,8 +176,10 @@ describe('compras, fornecedores e despesas', () => {
 
     const aindaExiste = await purchaseService.get(restaurantId, outra.id);
     expect(aindaExiste.id).toBe(outra.id);
-    // O vínculo vira nulo (SetNull), a compra permanece.
-    expect(aindaExiste.supplierId).toBeNull();
+    // Arquivar não apaga o fornecedor, então o vínculo continua e a compra ainda sabe de
+    // quem foi — é isso que mantém o histórico legível depois de arquivar.
+    expect(aindaExiste.supplierId).toBe(temporario.id);
+    expect(aindaExiste.supplierName).toBe(temporario.name);
     // E o fornecedor arquivado sai da lista.
     const ativos = await supplierService.list(restaurantId);
     expect(ativos.map((s) => s.id)).not.toContain(temporario.id);
