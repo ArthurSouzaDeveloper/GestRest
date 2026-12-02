@@ -5,8 +5,16 @@ import { ConflictError, NotFoundError } from '../../utils/errors';
 // Prisma's Decimal serializes to a string over JSON. Left unconverted, arithmetic like
 // `product.price + additionalsTotal` on the client silently does string concatenation
 // instead of addition (e.g. "16" + 0 => "160").
-function serializeProduct<T extends { price: Prisma.Decimal | number }>(p: T) {
-  return withSoldOutIngredients({ ...p, price: Number(p.price) });
+function serializeProduct<T extends { price: Prisma.Decimal | number; cost?: Prisma.Decimal | number | null }>(
+  p: T,
+) {
+  // `cost` é Decimal no banco e viraria string no JSON (quebrando conta na tela), então
+  // vira número aqui junto do preço. Produto sem custo cadastrado continua null.
+  return withSoldOutIngredients({
+    ...p,
+    price: Number(p.price),
+    ...(p.cost !== undefined ? { cost: p.cost !== null ? Number(p.cost) : null } : {}),
+  });
 }
 function serializeAdditional<T extends { price: Prisma.Decimal | number }>(a: T) {
   return withSoldOutIngredients({ ...a, price: Number(a.price) });
@@ -153,6 +161,7 @@ export const productService = {
       available?: boolean;
       isCustom?: boolean;
       featured?: boolean;
+      cost?: number | null;
       ingredients?: ProductIngredientInput[];
     },
   ) {
@@ -186,6 +195,7 @@ export const productService = {
       available: boolean;
       isCustom: boolean;
       featured: boolean;
+      cost: number | null;
       ingredients: ProductIngredientInput[];
     }>,
   ) {

@@ -102,6 +102,9 @@ export const productSchema = z.object({
   available: z.boolean().optional(),
   isCustom: z.boolean().optional(),
   featured: z.boolean().optional(),
+  // Custo direto por unidade vendida, usado pra margem quando o produto não tem ficha
+  // técnica. null limpa o custo.
+  cost: z.number().nonnegative().nullable().optional(),
   ingredients: productIngredients.optional(),
 });
 
@@ -150,6 +153,46 @@ export const ingredientSchema = z
   })
   .strict();
 export const ingredientUpdateSchema = ingredientSchema.partial().strict();
+
+// ── Estoque ──
+
+/** Cadastro do insumo no estoque: unidade, mínimo pro alerta e custo. Não mexe no saldo. */
+export const stockSettingsSchema = z
+  .object({
+    unit: text(z.string().min(1).max(12)).optional(),
+    minQuantity: z.number().nonnegative().nullable().optional(),
+    cost: z.number().nonnegative().nullable().optional(),
+  })
+  .strict();
+
+/**
+ * Movimentação de estoque. `quantity` é sempre positiva — o sinal vem do tipo (ver
+ * StockMovementType); em ADJUSTMENT é a quantidade contada no inventário.
+ */
+export const stockMovementSchema = z
+  .object({
+    ingredientId: z.string().uuid(),
+    type: z.enum(['PURCHASE', 'CONSUMPTION', 'LOSS', 'RETURN', 'ADJUSTMENT']),
+    quantity: z.number().nonnegative(),
+    unitCost: z.number().nonnegative().optional(),
+    note: text(z.string().max(200)).optional(),
+  })
+  .strict();
+
+/** Liga/desliga a baixa automática de estoque na venda. */
+export const stockAutoConsumeSchema = z.object({ stockAutoConsume: z.boolean() }).strict();
+
+/** Ficha técnica completa de um produto: substitui as linhas que existirem. */
+export const recipeSchema = z.object({
+  lines: z
+    .array(
+      z.object({
+        ingredientId: z.string().uuid(),
+        quantity: z.number().positive(),
+      }),
+    )
+    .max(50),
+});
 
 export const deliveryZoneSchema = z.object({
   name: text(z.string().min(2)),

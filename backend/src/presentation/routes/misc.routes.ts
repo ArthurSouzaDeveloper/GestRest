@@ -8,6 +8,7 @@ import { dashboardService } from '../../application/services/dashboard.service';
 import { userService } from '../../application/services/user.service';
 import { customerService } from '../../application/services/customer.service';
 import { reportsService } from '../../application/services/reports.service';
+import { recipeService } from '../../application/services/recipe.service';
 import { auditService } from '../../application/services/audit.service';
 import { superadminService } from '../../application/services/superadmin.service';
 import { brandingService } from '../../application/services/branding.service';
@@ -82,6 +83,16 @@ reportsRouter.get(
     const to = parseDate(req.query.to, 'end') ?? new Date();
     if (from > to) throw new AppError('A data inicial é maior que a final');
     res.json(await reportsService.sales(ctx(req).tenantId, { from, to }));
+  }),
+);
+
+reportsRouter.get(
+  '/cmv',
+  asyncHandler(async (req, res) => {
+    const from = parseDate(req.query.from) ?? defaultReportFrom();
+    const to = parseDate(req.query.to, 'end') ?? new Date();
+    if (from > to) throw new AppError('A data inicial é maior que a final');
+    res.json(await recipeService.cmv(ctx(req).tenantId, { from, to }));
   }),
 );
 
