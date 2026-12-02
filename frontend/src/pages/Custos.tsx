@@ -52,6 +52,7 @@ interface Cmv {
 }
 
 const qty = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 function isoDay(offsetDays: number): string {
   const date = new Date();
@@ -157,7 +158,7 @@ function RecipeEditor({
               </span>
               {data.margin && (
                 <span>
-                  Margem: {brl(data.margin.value)} ({data.margin.percent}%)
+                  Margem: {brl(data.margin.value)} ({pct(data.margin.percent)})
                 </span>
               )}
             </div>
@@ -237,9 +238,15 @@ function RecipeEditor({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
               <span className="text-sm">
-                Custo pela ficha: <span className="font-medium">{brl(preview.cost)}</span>
-                {!preview.complete && (
-                  <span className="text-amber-600"> · falta custo de algum insumo</span>
+                {lines.length === 0 ? (
+                  <span className="text-gray-500">Sem ficha técnica ainda.</span>
+                ) : (
+                  <>
+                    Custo pela ficha: <span className="font-medium">{brl(preview.cost)}</span>
+                    {!preview.complete && (
+                      <span className="text-amber-600"> · falta custo de algum insumo</span>
+                    )}
+                  </>
                 )}
               </span>
               <button
@@ -352,7 +359,7 @@ export default function Custos() {
             <Card>
               <div className="text-xs uppercase text-gray-500">CMV</div>
               <div className="text-xl font-semibold">
-                {cmv.cmvPercent !== null ? `${cmv.cmvPercent}%` : '—'}
+                {cmv.cmvPercent !== null ? pct(cmv.cmvPercent) : '—'}
               </div>
               <div className="text-xs text-gray-500">
                 sobre o que tem custo conhecido
@@ -363,7 +370,7 @@ export default function Custos() {
               <div
                 className={`text-xl font-semibold ${cmv.coverage.percent < 80 ? 'text-amber-600' : ''}`}
               >
-                {cmv.coverage.percent}%
+                {pct(cmv.coverage.percent)}
               </div>
               <div className="text-xs text-gray-500">
                 {cmv.coverage.unitsWithCost} de {cmv.coverage.unitsTotal} itens vendidos

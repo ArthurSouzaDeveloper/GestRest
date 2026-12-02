@@ -12,3 +12,12 @@ export const dateTime = (iso: string): string =>
 export function minutesSince(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
 }
+
+/** Telefone do cliente como ele é lido em voz alta: (19) 99677-8899. */
+export const phone = (value: string | null): string => {
+  if (!value) return '—';
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 11) return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length === 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return value;
+};
