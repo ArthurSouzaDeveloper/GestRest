@@ -15,6 +15,10 @@ import Products from './pages/Products';
 import UsersPage from './pages/Users';
 import Reports from './pages/Reports';
 import Audit from './pages/Audit';
+import Clientes from './pages/Clientes';
+import Estoque from './pages/Estoque';
+import Compras from './pages/Compras';
+import Financeiro from './pages/Financeiro';
 import DeliveryZones from './pages/DeliveryZones';
 import PublicOrder from './pages/PublicOrder';
 
@@ -81,6 +85,10 @@ export default function App() {
       <Route path="/entregas" element={<Protected roles={['ADMIN', 'MANAGER']}><DeliveryZones /></Protected>} />
       <Route path="/relatorios" element={<Protected roles={['ADMIN', 'MANAGER']}><Reports /></Protected>} />
       <Route path="/usuarios" element={<Protected roles={['ADMIN', 'MANAGER']}><UsersPage /></Protected>} />
+      <Route path="/clientes" element={<Protected roles={['ADMIN']}><Clientes /></Protected>} />
+      <Route path="/estoque" element={<Protected roles={['ADMIN', 'MANAGER']}><Estoque /></Protected>} />
+      <Route path="/compras" element={<Protected roles={['ADMIN', 'MANAGER']}><Compras /></Protected>} />
+      <Route path="/financeiro" element={<Protected roles={['ADMIN', 'MANAGER']}><Financeiro /></Protected>} />
       <Route path="/auditoria" element={<Protected roles={['ADMIN', 'MANAGER']}><Audit /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
