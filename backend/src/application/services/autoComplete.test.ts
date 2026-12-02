@@ -97,6 +97,9 @@ describe('conclusão automática pelo tempo estimado (autoCompleteService)', () 
     const payment = await prisma.payment.findFirstOrThrow({ where: { orderId } });
     expect(payment.cashierId).toBe(adminId);
     expect(payment.method).toBe(PaymentMethod.PIX);
+    // Marcado como automático: o cashierId é só o ator que a rotina usa, não alguém que
+    // recebeu dinheiro — sem essa marca o pagamento era indistinguível de um manual.
+    expect(payment.automatic).toBe(true);
 
     // Idempotente: rodar de novo não gera outro pagamento.
     await sweep();

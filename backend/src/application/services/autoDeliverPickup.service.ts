@@ -78,7 +78,9 @@ export const autoDeliverPickupService = {
 
       for (const order of due) {
         try {
-          await paymentService.deliverOnline(order.id, { userId: actor.id, tenantId: restaurant.id });
+          await paymentService.deliverOnline(order.id, { userId: actor.id, tenantId: restaurant.id }, {
+            automatic: true,
+          });
           logger.info('auto_deliver_pickup_delivered', { restaurantId: restaurant.id, orderId: order.id });
         } catch (e) {
           logger.error('auto_deliver_pickup_failed', {

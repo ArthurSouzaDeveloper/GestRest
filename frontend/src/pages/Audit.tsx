@@ -46,6 +46,7 @@ function details(row: AuditRow): string {
       );
     }
   }
+  if (meta.automatic === true) parts.push('automático');
   if (typeof meta.total === 'number') parts.push(`total ${brl(meta.total)}`);
   if (Array.isArray(meta.methods) && meta.methods.length > 0) parts.push(meta.methods.join(', '));
   return parts.length > 0 ? parts.join(' · ') : '—';
