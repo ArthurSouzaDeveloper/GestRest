@@ -19,6 +19,7 @@ import Clientes from './pages/Clientes';
 import Estoque from './pages/Estoque';
 import Compras from './pages/Compras';
 import Financeiro from './pages/Financeiro';
+import Custos from './pages/Custos';
 import DeliveryZones from './pages/DeliveryZones';
 import PublicOrder from './pages/PublicOrder';
 
@@ -88,6 +89,7 @@ export default function App() {
       <Route path="/clientes" element={<Protected roles={['ADMIN']}><Clientes /></Protected>} />
       <Route path="/estoque" element={<Protected roles={['ADMIN', 'MANAGER']}><Estoque /></Protected>} />
       <Route path="/compras" element={<Protected roles={['ADMIN', 'MANAGER']}><Compras /></Protected>} />
+      <Route path="/custos" element={<Protected roles={['ADMIN', 'MANAGER']}><Custos /></Protected>} />
       <Route path="/financeiro" element={<Protected roles={['ADMIN', 'MANAGER']}><Financeiro /></Protected>} />
       <Route path="/auditoria" element={<Protected roles={['ADMIN', 'MANAGER']}><Audit /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
