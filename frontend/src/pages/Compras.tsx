@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { apiError } from '../lib/api';
-import { brl } from '../lib/format';
+import { brl, dateTime } from '../lib/format';
 import { Card, EmptyState, Modal, PageHeader, Spinner } from '../components/ui';
 
 /**
@@ -19,6 +19,13 @@ const statusLabels: Record<PurchaseStatus, string> = {
   ORDERED: 'Pedida',
   RECEIVED: 'Recebida',
   CANCELLED: 'Cancelada',
+};
+
+const statusStyles: Record<PurchaseStatus, string> = {
+  DRAFT: 'badge-neutral',
+  ORDERED: 'badge-info',
+  RECEIVED: 'badge-success',
+  CANCELLED: 'badge-danger',
 };
 
 interface Supplier {
@@ -71,7 +78,6 @@ interface Suggestion {
   lastCost: number | null;
 }
 
-const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR');
 const qty = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 
 // ── Fornecedores ──
@@ -389,32 +395,36 @@ function Receive({ purchase, onClose }: { purchase: Purchase; onClose: () => voi
           estoque, e o valor do que chegou é o que vira despesa.
         </p>
 
-        <div className="space-y-2">
-          {purchase.items.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <div className="font-medium">{item.ingredient.name}</div>
-                <div className="text-xs text-gray-500">
-                  Pedido: {qty(item.quantity)}
-                  {item.ingredient.unit ? ` ${item.ingredient.unit}` : ''} · {brl(item.unitCost)} por
-                  {item.ingredient.unit ? ` ${item.ingredient.unit}` : ' unidade'}
+        <div>
+          <div className="mb-1 flex items-end justify-between gap-2">
+            <span className="eyebrow">Item</span>
+            <span className="eyebrow w-32">Chegou</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {purchase.items.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <div className="font-medium">{item.ingredient.name}</div>
+                  <div className="text-xs text-gray-500">
+                    Pedido: {qty(item.quantity)}
+                    {item.ingredient.unit ? ` ${item.ingredient.unit}` : ''} · {brl(item.unitCost)} por
+                    {item.ingredient.unit ? ` ${item.ingredient.unit}` : ' unidade'}
+                  </div>
                 </div>
-              </div>
-              <div className="w-32">
-                <label className="label">Chegou</label>
                 <input
-                  className="input"
+                  className="input w-32 shrink-0"
                   type="number"
                   min={0}
                   step="0.001"
+                  aria-label={`Quantidade recebida de ${item.ingredient.name}`}
                   value={received[item.ingredient.id] ?? ''}
                   onChange={(e) =>
                     setReceived({ ...received, [item.ingredient.id]: e.target.value })
                   }
                 />
-              </div>
-            </div>
-          ))}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <label className="flex items-center gap-2 text-sm">
@@ -565,7 +575,9 @@ export default function Compras() {
                     <td className="text-right">
                       {purchase.status === 'RECEIVED' ? brl(purchase.receivedTotal) : '—'}
                     </td>
-                    <td>{statusLabels[purchase.status]}</td>
+                    <td>
+                      <span className={statusStyles[purchase.status]}>{statusLabels[purchase.status]}</span>
+                    </td>
                     <td className="text-right">
                       {(purchase.status === 'DRAFT' || purchase.status === 'ORDERED') && (
                         <div className="flex justify-end gap-3">

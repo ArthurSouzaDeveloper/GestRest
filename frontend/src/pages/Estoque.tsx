@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { apiError } from '../lib/api';
-import { brl } from '../lib/format';
+import { brl, dateTime } from '../lib/format';
 import { Card, EmptyState, Modal, PageHeader, Spinner } from '../components/ui';
 
 /**
@@ -163,29 +163,29 @@ function Statement({ ingredient, onClose }: { ingredient: StockRow; onClose: () 
       ) : data.movements.length === 0 ? (
         <p className="text-sm">Nenhum lançamento ainda.</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase">
+        <table className="table-pro">
+          <thead>
             <tr>
-              <th className="py-2">Quando</th>
-              <th className="py-2">Tipo</th>
-              <th className="py-2 text-right">Qtd.</th>
-              <th className="py-2 text-right">Saldo</th>
-              <th className="py-2">Quem</th>
+              <th>Quando</th>
+              <th>Tipo</th>
+              <th className="text-right">Qtd.</th>
+              <th className="text-right">Saldo</th>
+              <th>Quem</th>
             </tr>
           </thead>
           <tbody>
             {data.movements.map((movement) => (
               <tr key={movement.id}>
-                <td className="py-2">{new Date(movement.createdAt).toLocaleString('pt-BR')}</td>
-                <td className="py-2">
+                <td className="whitespace-nowrap text-gray-500">{dateTime(movement.createdAt)}</td>
+                <td>
                   {MOVEMENT_LABELS[movement.type]}
                   {movement.note && (
                     <span className="block text-xs text-gray-500">{movement.note}</span>
                   )}
                 </td>
-                <td className="py-2 text-right">{qty(movement.quantity, ingredient.unit)}</td>
-                <td className="py-2 text-right font-medium">{qty(movement.balanceAfter, ingredient.unit)}</td>
-                <td className="py-2 text-gray-900">
+                <td className="num text-right">{qty(movement.quantity, ingredient.unit)}</td>
+                <td className="num pr-6 text-right font-medium">{qty(movement.balanceAfter, ingredient.unit)}</td>
+                <td className="text-gray-500">
                   {movement.orderNumber ? `Venda #${movement.orderNumber}` : (movement.user ?? 'Automático')}
                 </td>
               </tr>
@@ -329,13 +329,13 @@ export default function Estoque() {
                     <td>{row.inStock ? 'Sim' : 'Em falta'}</td>
                     <td>
                       <div className="flex justify-end gap-2">
-                        <button className="btn-secondary !py-1" onClick={() => setMovementFor(row)}>
+                        <button className="btn-ghost btn-sm" onClick={() => setMovementFor(row)}>
                           Lançar
                         </button>
-                        <button className="btn-secondary !py-1" onClick={() => setStatementFor(row)}>
+                        <button className="btn-ghost btn-sm" onClick={() => setStatementFor(row)}>
                           Extrato
                         </button>
-                        <button className="btn-secondary !py-1" onClick={() => setSettingsFor(row)}>
+                        <button className="btn-ghost btn-sm" onClick={() => setSettingsFor(row)}>
                           Cadastro
                         </button>
                       </div>
