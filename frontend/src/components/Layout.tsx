@@ -43,11 +43,10 @@ const ALL_STAFF: Role[] = ['ADMIN', 'MANAGER'];
  * Produção (é feito) → Gestão (cadastro e acompanhamento) → Configurações. Cada perfil
  * da equipe só enxerga as telas dele, como antes.
  *
- * Mesas fica de fora para ADMIN/MANAGER: o restaurante não usa salão nem garçom hoje
- * (confirmado pelo dono em 02/12/2026), e um item que ninguém abre só atrapalha a
- * leitura do menu. A rota `/mesas` continua existindo e funcionando — quem tiver perfil
- * de garçom continua vendo o item e caindo nela ao entrar. Para trazer de volta para os
- * gerentes, basta somar 'ADMIN' e 'MANAGER' aos `roles` do item.
+ * Mesas continua visível para todo mundo que já via: o restaurante não usa salão hoje,
+ * mas esconder uma tela muda o que a equipe enxerga, e isso é decisão do dono, não do
+ * redesign. Para tirar do menu de quem gerencia (sem mexer na rota, que segue existindo
+ * para o garçom), basta deixar `roles: ['WAITER']` no item.
  */
 const NAV: NavGroup[] = [
   {
@@ -59,7 +58,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: '/motoboy', label: 'Entregas', icon: Bike, roles: ['ADMIN', 'MANAGER', 'MOTOBOY'] },
       { to: '/caixa', label: 'Caixa', icon: Wallet, roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
-      { to: '/mesas', label: 'Mesas', icon: Grid3x3, roles: ['WAITER'] },
+      { to: '/mesas', label: 'Mesas', icon: Grid3x3, roles: ['ADMIN', 'MANAGER', 'WAITER'] },
     ],
   },
   {
