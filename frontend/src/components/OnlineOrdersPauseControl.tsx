@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PauseCircle, PlayCircle } from 'lucide-react';
 import api, { apiError } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { Card, Modal } from './ui';
+import { Modal } from './ui';
 
 export interface PauseState {
   paused: boolean;
@@ -71,7 +71,7 @@ function PauseDialog({
   const [reason, setReason] = useState('');
   return (
     <Modal open={open} onClose={onClose} title="Pausar pedidos online?">
-      <p className="text-sm text-gray-900 dark:text-gray-300">
+      <p className="text-sm text-gray-600">
         O site para de aceitar pedidos de entrega e retirada na hora. Mesas, caixa, cozinha e o login da equipe
         continuam funcionando normalmente. Pedidos que já chegaram não são afetados.
       </p>
@@ -120,7 +120,7 @@ export function OnlineOrdersPauseControl({ placement }: { placement: 'button' | 
     if (placement !== 'banner') return null;
     const since = pausedSince(data);
     return (
-      <div className="flex items-center justify-between gap-3 bg-red-600 px-4 py-1.5 text-sm font-medium text-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-red-700 px-4 py-1.5 text-[13px] font-medium text-white lg:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <PauseCircle size={16} className="shrink-0" />
           <span className="truncate">
@@ -131,7 +131,7 @@ export function OnlineOrdersPauseControl({ placement }: { placement: 'button' | 
           </span>
         </div>
         <button
-          className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-1 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+          className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 text-[13px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
           disabled={mutation.isPending}
           onClick={() => mutation.mutate({ paused: false })}
         >
@@ -147,15 +147,22 @@ export function OnlineOrdersPauseControl({ placement }: { placement: 'button' | 
   return (
     <>
       <button
-        className="btn-secondary flex items-center gap-1.5 text-sm"
+        className="group inline-flex h-8 items-center gap-2 rounded-full border border-line bg-white pl-2.5 pr-1 text-[13px] font-medium text-gray-700 transition-colors hover:border-gray-300"
         onClick={() => {
           setError('');
           setConfirmOpen(true);
         }}
         title="Fecha só o site de pedidos. Mesas, caixa e cozinha continuam funcionando."
       >
-        <PauseCircle size={16} />
-        <span className="hidden sm:inline">Pausar pedidos online</span>
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-40 motion-reduce:hidden" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+        </span>
+        <span className="hidden sm:inline">Site recebendo pedidos</span>
+        <span className="inline-flex h-6 items-center gap-1 rounded-full bg-gray-100 px-2 text-xs text-gray-700 group-hover:bg-red-50 group-hover:text-red-700">
+          <PauseCircle size={13} />
+          Pausar
+        </span>
       </button>
       <PauseDialog
         open={confirmOpen}
@@ -180,60 +187,58 @@ export function OnlineOrdersCard() {
   const since = pausedSince(data);
 
   return (
-    <Card className="mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="text-sm font-semibold">Pedidos online</h3>
-          <span
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-              data.paused ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
-            }`}
-          >
-            {data.paused ? 'Pausados' : 'Ativos'}
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-white px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          className={`h-2 w-2 shrink-0 rounded-full ${data.paused ? 'bg-red-500' : 'bg-green-500'}`}
+          aria-hidden="true"
+        />
+        <h3 className="text-sm font-semibold text-gray-900">Pedidos online</h3>
+        <span className={data.paused ? 'badge-danger' : 'badge-success'}>{data.paused ? 'Pausados' : 'Recebendo'}</span>
+        {data.paused && (
+          <span className="text-sm text-gray-600">
+            {data.pausedAutomatically ? 'Pausa automática' : `Desde ${since ?? ''}`.trim()}
+            {data.reason ? ` · "${data.reason}"` : ''}
           </span>
-          {data.paused && (
-            <span className="text-sm text-gray-900 dark:text-gray-100">
-              {data.pausedAutomatically ? 'Pausa automática' : `Desde ${since ?? ''}`.trim()}
-              {data.reason ? ` · "${data.reason}"` : ''}
-            </span>
-          )}
-        </div>
+        )}
+      </div>
+      <div className="flex items-center gap-4">
+        <label
+          className="flex cursor-pointer items-center gap-2 text-[13px] text-gray-600"
+          title="Se ninguém clicar em Retomar, o site fica fechado o dia todo."
+        >
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-gray-300 accent-[rgb(var(--brand-rgb))]"
+            checked={data.autoPauseAfterClose}
+            disabled={mutation.isPending}
+            onChange={(e) => mutation.mutate({ autoPauseAfterClose: e.target.checked })}
+          />
+          <span>Pausar sozinho às 23:20</span>
+        </label>
         {data.paused ? (
           <button
-            className="btn-primary flex items-center gap-1.5"
+            className="btn-primary btn-sm"
             disabled={mutation.isPending}
             onClick={() => mutation.mutate({ paused: false })}
           >
-            <PlayCircle size={16} />
+            <PlayCircle size={15} />
             {mutation.isPending ? 'Retomando...' : 'Retomar'}
           </button>
         ) : (
           <button
-            className="btn-danger flex items-center gap-1.5"
+            className="btn-secondary btn-sm hover:border-red-200 hover:bg-red-50 hover:text-red-700"
             onClick={() => {
               setError('');
               setConfirmOpen(true);
             }}
           >
-            <PauseCircle size={16} />
+            <PauseCircle size={15} />
             Pausar
           </button>
         )}
       </div>
-
-      <label
-        className="mt-3 flex items-center gap-2 border-t border-gray-100 pt-3 text-sm dark:border-gray-800"
-        title="Se ninguém clicar em Retomar, o site fica fechado o dia todo."
-      >
-        <input
-          type="checkbox"
-          checked={data.autoPauseAfterClose}
-          disabled={mutation.isPending}
-          onChange={(e) => mutation.mutate({ autoPauseAfterClose: e.target.checked })}
-        />
-        <span>Pausar sozinho às 23:20</span>
-      </label>
-      {error && !confirmOpen && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && !confirmOpen && <p className="w-full text-sm text-red-600">{error}</p>}
 
       <PauseDialog
         open={confirmOpen}
@@ -242,6 +247,6 @@ export function OnlineOrdersCard() {
         error={error}
         onConfirm={(reason) => mutation.mutate({ paused: true, reason }, { onSuccess: () => setConfirmOpen(false) })}
       />
-    </Card>
+    </div>
   );
 }

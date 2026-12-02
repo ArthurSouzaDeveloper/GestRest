@@ -15,7 +15,7 @@ export default function SuperAdmin() {
     // Logado, mas não é superadmin.
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-gray-900 dark:text-gray-100">Esta área é exclusiva do super administrador.</p>
+        <p className="text-gray-900">Esta área é exclusiva do super administrador.</p>
         <a href="/" className="btn-primary">Ir para o sistema</a>
       </div>
     );
@@ -50,7 +50,7 @@ function SuperLogin({ login }: { login: (e: string, p: string) => Promise<void> 
             GR
           </div>
           <h1 className="text-xl font-semibold">Painel da Plataforma</h1>
-          <p className="text-sm text-gray-900 dark:text-gray-100">Super administrador · GestRest</p>
+          <p className="text-sm text-gray-600">Super administrador · GestRest</p>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <div>
@@ -101,14 +101,14 @@ function Console({ onLogout, name }: { onLogout: () => void; name: string }) {
   const origin = window.location.origin;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-5 dark:border-gray-800 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50">
+      <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-5">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gray-800 text-sm font-bold text-white">GR</div>
           <span className="font-semibold">GestRest · Plataforma</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-900 dark:text-gray-100">{name}</span>
+          <span className="text-sm text-gray-600">{name}</span>
           <button className="btn-secondary" onClick={onLogout} title="Sair"><LogOut size={16} /></button>
         </div>
       </header>
@@ -140,12 +140,12 @@ function Console({ onLogout, name }: { onLogout: () => void; name: string }) {
                     </a>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-900 dark:text-gray-100'}`}
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-900'}`}
                   >
                     {r.active ? 'Ativo' : 'Inativo'}
                   </span>
                 </div>
-                <div className="mt-3 flex gap-4 text-xs text-gray-900 dark:text-gray-100">
+                <div className="mt-3 flex gap-4 text-xs text-gray-500">
                   <span>{r.counts.users} usuários</span>
                   <span>{r.counts.products} produtos</span>
                   <span>{r.counts.orders} pedidos</span>
@@ -165,7 +165,7 @@ function Console({ onLogout, name }: { onLogout: () => void; name: string }) {
                     <Palette size={14} />
                   </button>
                   <button
-                    className="btn-secondary !py-1.5 !px-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    className="btn-secondary !py-1.5 !px-2.5 text-red-600 hover:bg-red-50"
                     title="Excluir restaurante"
                     onClick={() => handleRemove(r)}
                   >
@@ -253,7 +253,7 @@ function EditBranding({ restaurant, onClose }: { restaurant: RestaurantSummary; 
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="color"
-                className="h-10 w-12 cursor-pointer rounded-lg border border-gray-200 dark:border-gray-800"
+                className="h-10 w-12 cursor-pointer rounded-lg border border-gray-200"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
               />
@@ -354,14 +354,14 @@ function CreateRestaurant({
     return (
       <Modal open onClose={onSaved} title="Restaurante criado">
         <div className="space-y-3 text-sm">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400">
+          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-600">
             <Check size={18} />
           </div>
           <p>O restaurante foi criado. Compartilhe o link de acesso com a equipe:</p>
-          <div className="rounded-md bg-gray-100 p-3 font-mono text-brand dark:bg-gray-800">
+          <div className="rounded-md bg-gray-100 p-3 font-mono text-brand">
             {origin}/r/{created.slug}
           </div>
-          <p className="text-gray-900 dark:text-gray-100">O administrador já pode entrar com o e-mail e senha que você definiu e montar o cardápio.</p>
+          <p className="text-gray-900">O administrador já pode entrar com o e-mail e senha que você definiu e montar o cardápio.</p>
           <div className="flex justify-end">
             <button className="btn-primary" onClick={onSaved}>Concluir</button>
           </div>
@@ -380,10 +380,10 @@ function CreateRestaurant({
         <div>
           <label className="label">Link (slug) — opcional</label>
           <input className="input" placeholder="gerado do nome" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
-          {slugPreview && <p className="mt-1 text-xs text-gray-900 dark:text-gray-100">{origin}/r/{slugPreview}</p>}
+          {slugPreview && <p className="mt-1 text-xs text-gray-500">{origin}/r/{slugPreview}</p>}
         </div>
-        <hr className="border-gray-100 dark:border-gray-800" />
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-900 dark:text-gray-100">Administrador do restaurante</p>
+        <hr className="border-gray-100" />
+        <p className="text-xs font-medium uppercase tracking-wide text-gray-900">Administrador do restaurante</p>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label">Nome</label>

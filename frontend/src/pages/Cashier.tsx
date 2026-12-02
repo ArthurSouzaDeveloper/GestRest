@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2, Receipt } from 'lucide-react';
 import api, { apiError } from '../lib/api';
 import { brl, time } from '../lib/format';
-import { Card, PageHeader, Spinner, orderTypeLabels, paymentMethodLabels } from '../components/ui';
+import { EmptyState, PageHeader, Spinner, orderTypeLabels, paymentMethodLabels } from '../components/ui';
 import { useRealtime } from '../hooks/useRealtime';
 import type { Order, PaymentMethod } from '../types';
 
@@ -64,15 +64,19 @@ export default function Cashier() {
 
   return (
     <div>
-      <PageHeader title="Caixa" />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
+      <PageHeader title="Caixa" subtitle={`${orders.length} ${orders.length === 1 ? 'conta pronta' : 'contas prontas'} pra fechar`} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">
         {/* Left: ready orders, grouped by table */}
         <div className="space-y-4">
-          {orders.length === 0 && <div className="card p-6 text-center text-sm text-gray-900 dark:text-gray-100">Nenhum pedido pronto.</div>}
+          {orders.length === 0 && (
+            <div className="rounded-lg border border-line bg-white">
+              <EmptyState title="Nenhuma conta pronta">As comandas aparecem aqui quando a cozinha conclui os itens.</EmptyState>
+            </div>
+          )}
 
           {tables.map((t) => (
             <div key={t.number}>
-              <div className="mb-1 flex items-center justify-between px-1 text-xs font-medium uppercase tracking-wide text-gray-900 dark:text-gray-100">
+              <div className="mb-1.5 flex items-center justify-between px-0.5 eyebrow">
                 <span>
                   Mesa {t.number} {t.orders.length > 1 && `· ${t.orders.length} comandas`}
                 </span>
@@ -89,7 +93,7 @@ export default function Cashier() {
           {standalone.length > 0 && (
             <div>
               {tables.length > 0 && (
-                <div className="mb-1 px-1 text-xs font-medium uppercase tracking-wide text-gray-900 dark:text-gray-100">Delivery / Retirada</div>
+                <div className="mb-1.5 px-0.5 eyebrow">Entrega / Retirada</div>
               )}
               <div className="space-y-2">
                 {standalone.map((o) => (
@@ -102,8 +106,10 @@ export default function Cashier() {
 
         {/* Right: detail + payment */}
         {selected ? <PaymentPanel order={selected} onPaid={() => qc.invalidateQueries({ queryKey: ['ready-orders'] })} /> : (
-          <div className="card flex items-center justify-center p-10 text-gray-900 dark:text-gray-100">
-            <Receipt className="mr-2" /> Selecione um pedido
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 p-12 text-center">
+            <Receipt size={20} className="mb-2 text-gray-400" />
+            <p className="text-sm font-medium text-gray-700">Selecione uma conta à esquerda</p>
+            <p className="mt-0.5 text-sm text-gray-500">Os itens, o desconto e as formas de pagamento aparecem aqui.</p>
           </div>
         )}
       </div>
@@ -115,18 +121,18 @@ function OrderButton({ order: o, selected, onSelect }: { order: Order; selected:
   return (
     <button
       onClick={onSelect}
-      className={`w-full rounded-lg border p-3 text-left transition ${
-        selected ? 'border-brand bg-brand-50 dark:bg-brand/20' : 'border-gray-200 dark:border-gray-800'
+      className={`w-full rounded-lg border p-3 text-left transition-colors ${
+        selected ? 'border-brand bg-brand-50' : 'border-line bg-white hover:border-gray-300'
       }`}
     >
       <div className="flex items-center justify-between">
-        <span className="font-semibold">
+        <span className="text-sm font-semibold text-gray-900">
           {o.table ? `Mesa ${o.table.number}` : orderTypeLabels[o.orderType]}{' '}
-          <span className="font-normal text-gray-900 dark:text-gray-100">· Comanda #{o.number}</span>
+          <span className="num font-normal text-gray-500">#{o.number}</span>
         </span>
-        <span className="font-semibold text-brand">{brl(o.totals.total)}</span>
+        <span className="num text-sm font-semibold text-gray-900">{brl(o.totals.total)}</span>
       </div>
-      <div className="text-xs text-gray-900 dark:text-gray-100">
+      <div className="mt-0.5 truncate text-xs text-gray-500">
         {o.customer?.name ?? 'Sem nome'} · {o.items.length} itens · {time(o.openedAt)}
       </div>
     </button>
@@ -196,27 +202,28 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   };
 
   return (
-    <Card className="!p-0">
-      <div className="border-b border-gray-100 p-4 dark:border-gray-800">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold">
-            {order.table ? `Mesa ${order.table.number}` : orderTypeLabels[order.orderType]} — Comanda #{order.number}
+    <div className="overflow-hidden rounded-lg border border-line bg-white">
+      <div className="border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[15px] font-semibold text-gray-900">
+            {order.table ? `Mesa ${order.table.number}` : orderTypeLabels[order.orderType]}{' '}
+            <span className="num font-normal text-gray-500">#{order.number}</span>
           </h3>
-          <span className="text-xs text-gray-900 dark:text-gray-100">
+          <span className="text-xs text-gray-500">
             {order.waiter ? `Garçom: ${order.waiter.name}` : order.customer?.name ? `Cliente: ${order.customer.name}` : '—'}
           </span>
         </div>
       </div>
 
       {/* Items */}
-      <div className="max-h-[38vh] overflow-y-auto p-4">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase text-gray-900 dark:text-gray-100">
+      <div className="max-h-[38vh] overflow-y-auto">
+        <table className="table-pro">
+          <thead>
             <tr>
-              <th className="pb-2">Item</th>
-              <th className="pb-2 text-center">Qtd</th>
-              <th className="pb-2 text-right">Unit.</th>
-              <th className="pb-2 text-right">Total</th>
+              <th>Item</th>
+              <th className="w-14 text-right">Qtd</th>
+              <th className="w-24 text-right">Unit.</th>
+              <th className="w-28 text-right">Total</th>
               <th></th>
             </tr>
           </thead>
@@ -224,21 +231,21 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
             {order.items.filter((i) => i.status !== 'CANCELLED').map((it) => {
               const addl = it.additionals.reduce((a, x) => a + x.price, 0);
               return (
-                <tr key={it.id} className="border-t border-gray-50 dark:border-gray-800">
-                  <td className="py-2">
+                <tr key={it.id}>
+                  <td>
                     {it.comboLabel ?? it.product.name}
                     {it.additionals.length > 0 && (
-                      <div className="text-xs text-gray-900 dark:text-gray-100">+ {it.additionals.map((a) => a.name).join(', ')}</div>
+                      <div className="text-xs text-gray-500">+ {it.additionals.map((a) => a.name).join(', ')}</div>
                     )}
                     {!!it.removedIngredients?.length && (
                       <div className="text-xs font-semibold text-red-600">sem {it.removedIngredients.join(', ').toLowerCase()}</div>
                     )}
                   </td>
-                  <td className="text-center">{it.quantity}</td>
-                  <td className="text-right">{brl(it.unitPrice + addl)}</td>
-                  <td className="text-right font-medium">{brl((it.unitPrice + addl) * it.quantity)}</td>
-                  <td className="pl-2 text-right">
-                    <button className="text-red-400 hover:text-red-600" onClick={() => cancelItem.mutate(it.id)}>
+                  <td className="num text-right">{it.quantity}</td>
+                  <td className="num text-right text-gray-600">{brl(it.unitPrice + addl)}</td>
+                  <td className="num text-right font-medium text-gray-900">{brl((it.unitPrice + addl) * it.quantity)}</td>
+                  <td className="w-10 text-right">
+                    <button className="rounded p-1 text-gray-300 hover:bg-red-50 hover:text-red-700" title="Remover item" onClick={() => cancelItem.mutate(it.id)}>
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -250,10 +257,10 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       </div>
 
       {/* Totals + discount */}
-      <div className="space-y-1 border-t border-gray-100 p-4 text-sm dark:border-gray-800">
+      <div className="space-y-1.5 border-t border-line bg-gray-50 p-4 text-sm">
         <Row label="Subtotal" value={brl(order.totals.subtotal)} />
         <div className="flex items-center justify-between">
-          <span className="text-gray-900 dark:text-gray-100">Desconto</span>
+          <span className="text-gray-600">Desconto</span>
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -271,18 +278,18 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
         {order.deliveryFeeWaivedByOrderNumber != null && (
           <Row label="Taxa de entrega" value={`Isenta (junto do #${order.deliveryFeeWaivedByOrderNumber})`} />
         )}
-        <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-semibold dark:border-gray-800">
-          <span>Valor Final</span>
-          <span className="text-brand">{brl(order.totals.total)}</span>
+        <div className="flex justify-between border-t border-line pt-2.5 text-base font-semibold text-gray-900">
+          <span>Total</span>
+          <span className="num">{brl(order.totals.total)}</span>
         </div>
       </div>
 
       {/* Payment */}
-      <div className="border-t border-gray-100 p-4 dark:border-gray-800">
-        <div className="mb-2 text-sm font-medium">Pagamento</div>
+      <div className="border-t border-line p-4">
+        <div className="mb-2.5 text-sm font-semibold text-gray-900">Pagamento</div>
 
-        <div className="mb-4 rounded-md border border-gray-200 p-3 dark:border-gray-800">
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-900 dark:text-gray-100">Dividir a conta</div>
+        <div className="mb-4 rounded-md border border-line bg-gray-50 p-3">
+          <div className="mb-2 eyebrow">Dividir a conta</div>
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <label className="label">Pessoas</label>
@@ -300,7 +307,7 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
                 {METHOD_KEYS.map((m) => <option key={m} value={m}>{paymentMethodLabels[m]}</option>)}
               </select>
             </div>
-            <button className="btn-secondary text-xs" onClick={applySplit}>
+            <button className="btn-secondary btn-sm" onClick={applySplit}>
               Gerar {Math.max(1, Math.floor(splitCount))}x de {brl(perPerson)}
             </button>
           </div>
@@ -308,7 +315,7 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
         <div className="mb-3 flex flex-wrap gap-2">
           {METHOD_KEYS.map((m) => (
-            <button key={m} className="btn-secondary text-xs" onClick={() => addLine(m)}>
+            <button key={m} className="btn-secondary btn-sm" onClick={() => addLine(m)}>
               + {paymentMethodLabels[m]}
             </button>
           ))}
@@ -341,14 +348,14 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
                   }}
                 />
               )}
-              <button className="text-red-400" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+              <button className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-700" title="Remover" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
                 <Trash2 size={14} />
               </button>
             </div>
           ))}
         </div>
 
-        <div className="mt-3 space-y-1 text-sm">
+        <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
           <Row label="Total a pagar" value={brl(order.totals.total)} />
           <Row label="Recebido" value={brl(paying)} />
           {remaining > 0 && <Row label="Falta" value={brl(remaining)} accent="text-red-600" />}
@@ -358,22 +365,22 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
         <button
-          className="btn-success mt-3 w-full !py-3"
+          className="btn-success btn-lg mt-3 w-full"
           disabled={lines.length === 0 || remaining > 0.001 || pay.isPending}
           onClick={() => { setError(''); pay.mutate(); }}
         >
-          {pay.isPending ? 'Processando...' : 'Finalizar Pagamento'}
+          {pay.isPending ? 'Processando...' : 'Finalizar pagamento'}
         </button>
       </div>
-    </Card>
+    </div>
   );
 }
 
 function Row({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <div className="flex justify-between">
-      <span className="text-gray-900 dark:text-gray-100">{label}</span>
-      <span className={`font-medium ${accent ?? ''}`}>{value}</span>
+      <span className="text-gray-600">{label}</span>
+      <span className={`num font-medium text-gray-900 ${accent ?? ''}`}>{value}</span>
     </div>
   );
 }

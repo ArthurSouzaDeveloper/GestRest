@@ -34,17 +34,18 @@ export default function DeliveryZones() {
   return (
     <div>
       <PageHeader
-        title="Entrega"
+        title="Entrega e pedidos online"
+        subtitle="Previsão de tempo, automações e quanto cobrar por bairro ou distância"
       />
 
       <EtaSettingsCard />
       <AutoCompleteCard />
       <AutoDeliverPickupCard />
 
-      <div className="mb-6 flex gap-1 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-gray-900">
+      <div className="mb-6 flex gap-1 rounded-xl border border-gray-200 bg-white p-1">
         <button
           className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-            activeTab === 'ZONE' ? 'bg-brand text-white' : 'text-gray-900 dark:text-gray-100 hover:text-black'
+            activeTab === 'ZONE' ? 'bg-brand text-white' : 'text-gray-900 hover:text-black'
           }`}
           onClick={() => setTab('ZONE')}
         >
@@ -52,7 +53,7 @@ export default function DeliveryZones() {
         </button>
         <button
           className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-            activeTab === 'DISTANCE_BANDS' ? 'bg-brand text-white' : 'text-gray-900 dark:text-gray-100 hover:text-black'
+            activeTab === 'DISTANCE_BANDS' ? 'bg-brand text-white' : 'text-gray-900 hover:text-black'
           }`}
           onClick={() => setTab('DISTANCE_BANDS')}
         >
@@ -126,17 +127,17 @@ function EtaSettingsCard() {
       </div>
 
       {!isAdmin ? (
-        <p className="text-sm text-gray-900 dark:text-gray-100">
+        <p className="text-sm text-gray-600">
           {settings.mode === 'MANUAL'
             ? `Fixado por um administrador: ${settings.pickupMinutes} min (retirada) / ${settings.deliveryMinutes} min (entrega). Só administradores podem alterar.`
             : 'Calculado automaticamente conforme o fluxo de pedidos da cozinha. Só administradores podem alterar.'}
         </p>
       ) : (
         <>
-          <div className="mb-3 flex gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-gray-800 dark:bg-gray-950">
+          <div className="mb-3 flex gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
             <button
               className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'AUTO' ? 'bg-brand text-white' : 'text-gray-900 dark:text-gray-100 hover:text-black'
+                mode === 'AUTO' ? 'bg-brand text-white' : 'text-gray-900 hover:text-black'
               }`}
               onClick={() => setMode('AUTO')}
             >
@@ -144,7 +145,7 @@ function EtaSettingsCard() {
             </button>
             <button
               className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'MANUAL' ? 'bg-brand text-white' : 'text-gray-900 dark:text-gray-100 hover:text-black'
+                mode === 'MANUAL' ? 'bg-brand text-white' : 'text-gray-900 hover:text-black'
               }`}
               onClick={() => setMode('MANUAL')}
             >
@@ -237,7 +238,7 @@ function AutoCompleteCard() {
         <h3 className="text-sm font-semibold">Conclusão automática pelo tempo estimado</h3>
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            on ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900 dark:text-gray-100'
+            on ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900'
           }`}
         >
           {on ? `Ligado — previsto + ${settings.marginMinutes} min` : 'Desligado'}
@@ -245,7 +246,7 @@ function AutoCompleteCard() {
       </div>
 
       {!isAdmin ? (
-        <p className="text-sm text-gray-900 dark:text-gray-100">
+        <p className="text-sm text-gray-600">
           {on
             ? `Pedidos de retirada e entrega são marcados como prontos e entregues sozinhos ${settings.marginMinutes} min depois do horário previsto. Só administradores podem alterar.`
             : 'Desligado: a equipe conclui cada pedido manualmente. Só administradores podem alterar.'}
@@ -326,7 +327,7 @@ function AutoDeliverPickupCard() {
         <h3 className="text-sm font-semibold">Entrega automática de retirada</h3>
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-            settings.minutes !== null ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900 dark:text-gray-100'
+            settings.minutes !== null ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900'
           }`}
         >
           {settings.minutes !== null ? `Ligado — ${settings.minutes} min` : 'Desligado'}
@@ -334,7 +335,7 @@ function AutoDeliverPickupCard() {
       </div>
 
       {!isAdmin ? (
-        <p className="text-sm text-gray-900 dark:text-gray-100">
+        <p className="text-sm text-gray-600">
           {settings.minutes !== null
             ? `Um pedido de retirada "Pronto" é marcado como entregue sozinho depois de ${settings.minutes} min sem clique. Só administradores podem alterar.`
             : 'Desligado: a equipe precisa clicar em "Marcar Entregue" pra cada retirada. Só administradores podem alterar.'}
@@ -377,7 +378,7 @@ function ActiveBadge({ active }: { active: boolean }) {
   return (
     <span
       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-        active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900 dark:text-gray-100'
+        active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-900'
       }`}
     >
       {active ? 'Modo ativo — em uso no site' : 'Não ativo'}
@@ -426,38 +427,34 @@ function ZonesPanel({ active }: { active: boolean }) {
       </div>
 
       <div className="mb-4 flex items-end justify-end">
-        <button className="btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Novo Bairro</button>
+        <button className="btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Novo bairro</button>
       </div>
 
       {zones.length === 0 && (
-        <div className="card mb-4 p-6 text-center text-sm text-gray-900 dark:text-gray-100">
+        <div className="card mb-4 p-6 text-center text-sm text-gray-600">
           Nenhum bairro cadastrado ainda. Sem bairros, o cliente não consegue escolher entrega no site.
         </div>
       )}
 
-      <Card className="!p-0">
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-sm">
-            <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+          <table className="table-pro min-w-[480px]">
+            <thead>
               <tr>
-                <th className="p-3">Bairro</th>
-                <th className="p-3 text-right">Taxa</th>
-                <th className="p-3 text-center">Ativo</th>
-                <th className="p-3"></th>
+                <th>Bairro</th>
+                <th className="text-right">Taxa</th>
+                <th className="text-center">Ativo</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {zones.map((z) => (
-                <tr key={z.id} className="border-b border-gray-50 dark:border-gray-800">
-                  <td className="p-3 font-medium">{z.name}</td>
-                  <td className="p-3 text-right">{brl(z.fee)}</td>
-                  <td className="p-3 text-center">
+                <tr key={z.id} >
+                  <td className="font-medium">{z.name}</td>
+                  <td className="text-right">{brl(z.fee)}</td>
+                  <td className="text-center">
                     <button
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium transition ${
-                        z.active
-                          ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                          : 'bg-gray-200 text-gray-900 dark:text-gray-100 hover:bg-green-100 hover:text-green-700'
-                      }`}
+                      className={z.active ? 'badge-success' : 'badge-neutral'}
                       disabled={toggleActive.isPending}
                       title={z.active ? 'Desativar (some do site)' : 'Ativar (volta a aparecer no site)'}
                       onClick={() => toggleActive.mutate(z)}
@@ -465,15 +462,15 @@ function ZonesPanel({ active }: { active: boolean }) {
                       {z.active ? 'Ativo' : 'Inativo'}
                     </button>
                   </td>
-                  <td className="p-3 text-right">
-                    <button className="btn-secondary !px-2 !py-1" onClick={() => setEditing(z)}><Pencil size={14} /></button>
+                  <td className="text-right">
+                    <button className="btn-ghost btn-sm !px-2" title="Editar" onClick={() => setEditing(z)}><Pencil size={15} /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </Card>
+      </div>
 
       {(creating || editing) && (
         <ZoneForm
@@ -649,35 +646,31 @@ function DistanceBandsPanel({ settings }: { settings: DeliveryPricingSettings })
       {isLoading ? (
         <Spinner />
       ) : bands.length === 0 ? (
-        <div className="card mb-4 p-6 text-center text-sm text-gray-900 dark:text-gray-100">
+        <div className="card mb-4 p-6 text-center text-sm text-gray-600">
           Nenhuma faixa cadastrada ainda. Sem faixas, nenhum endereço consegue pedir entrega nesse modo.
         </div>
       ) : (
-        <Card className="!p-0">
+        <div className="overflow-hidden rounded-lg border border-line bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
-              <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+            <table className="table-pro min-w-[480px]">
+              <thead>
                 <tr>
-                  <th className="p-3">Até (km)</th>
-                  <th className="p-3 text-right">Taxa</th>
-                  <th className="p-3 text-center">Ativa</th>
-                  <th className="p-3"></th>
+                  <th>Até (km)</th>
+                  <th className="text-right">Taxa</th>
+                  <th className="text-center">Ativa</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {[...bands]
                   .sort((a, b) => a.maxDistanceKm - b.maxDistanceKm)
                   .map((b) => (
-                    <tr key={b.id} className="border-b border-gray-50 dark:border-gray-800">
-                      <td className="p-3 font-medium">até {b.maxDistanceKm} km</td>
-                      <td className="p-3 text-right">{brl(b.fee)}</td>
-                      <td className="p-3 text-center">
+                    <tr key={b.id} >
+                      <td className="font-medium">até {b.maxDistanceKm} km</td>
+                      <td className="text-right">{brl(b.fee)}</td>
+                      <td className="text-center">
                         <button
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium transition ${
-                            b.active
-                              ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                              : 'bg-gray-200 text-gray-900 dark:text-gray-100 hover:bg-green-100 hover:text-green-700'
-                          }`}
+                          className={b.active ? 'badge-success' : 'badge-neutral'}
                           disabled={toggleActive.isPending}
                           title={b.active ? 'Desativar' : 'Ativar'}
                           onClick={() => toggleActive.mutate(b)}
@@ -685,15 +678,15 @@ function DistanceBandsPanel({ settings }: { settings: DeliveryPricingSettings })
                           {b.active ? 'Ativa' : 'Inativa'}
                         </button>
                       </td>
-                      <td className="p-3 text-right">
-                        <button className="btn-secondary !px-2 !py-1" onClick={() => setEditing(b)}><Pencil size={14} /></button>
+                      <td className="text-right">
+                        <button className="btn-ghost btn-sm !px-2" title="Editar" onClick={() => setEditing(b)}><Pencil size={15} /></button>
                       </td>
                     </tr>
                   ))}
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
       )}
 
       {(creating || editing) && (

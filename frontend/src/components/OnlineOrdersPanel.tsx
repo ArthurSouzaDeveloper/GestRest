@@ -152,38 +152,38 @@ export function OnlineOrdersPanel({
   // mostra emptyMessage) quando não há absolutamente nada, nem ao vivo nem arquivado.
   if (orders.length === 0 && history.length === 0 && done.length === 0) {
     if (!emptyMessage) return null;
-    return <p className="py-10 text-center text-sm text-gray-900 dark:text-gray-100">{emptyMessage}</p>;
+    return <p className="py-10 text-center text-sm text-gray-600">{emptyMessage}</p>;
   }
 
   const preparingCount = pending.length + preparing.length;
 
   return (
     <div className="mb-6">
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">{title}</h2>
+      <h2 className="mb-2.5 text-[15px] font-semibold text-gray-900">{title}</h2>
 
-      <div className="mb-3 flex gap-2">
+      <div className="mb-3 inline-flex flex-wrap gap-0.5 rounded-md bg-gray-100 p-0.5">
         <button
-          className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition ${tab === 'preparing' ? 'bg-brand text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-300'}`}
+          className={`h-7 rounded px-3 text-[13px] font-medium transition-colors ${tab === 'preparing' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
           onClick={() => setTab('preparing')}
         >
           Em preparo{preparingCount > 0 ? ` (${preparingCount})` : ''}
         </button>
         <button
-          className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition ${tab === 'ready' ? 'bg-brand text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-300'}`}
+          className={`h-7 rounded px-3 text-[13px] font-medium transition-colors ${tab === 'ready' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
           onClick={() => setTab('ready')}
         >
           Prontos{ready.length > 0 ? ` (${ready.length})` : ''}
         </button>
         {canReprint && (
           <button
-            className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition ${tab === 'done' ? 'bg-brand text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-300'}`}
+            className={`h-7 rounded px-3 text-[13px] font-medium transition-colors ${tab === 'done' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
             onClick={() => setTab('done')}
           >
             Concluídos
           </button>
         )}
         <button
-          className={`h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition ${tab === 'history' ? 'bg-brand text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-300'}`}
+          className={`h-7 rounded px-3 text-[13px] font-medium transition-colors ${tab === 'history' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
           onClick={() => setTab('history')}
         >
           Histórico{history.length > 0 ? ` (${history.length})` : ''}
@@ -194,21 +194,21 @@ export function OnlineOrdersPanel({
       {notice && <p className="mb-2 text-sm text-green-600">{notice}</p>}
 
       {tab === 'preparing' && preparingCount === 0 && (
-        <p className="py-6 text-center text-sm text-gray-900 dark:text-gray-100">Nenhum pedido em preparo no momento.</p>
+        <p className="py-6 text-center text-sm text-gray-600">Nenhum pedido em preparo no momento.</p>
       )}
       {tab === 'ready' && ready.length === 0 && (
-        <p className="py-6 text-center text-sm text-gray-900 dark:text-gray-100">Nenhum pedido pronto no momento.</p>
+        <p className="py-6 text-center text-sm text-gray-600">Nenhum pedido pronto no momento.</p>
       )}
       {tab === 'done' && done.length === 0 && (
-        <p className="py-6 text-center text-sm text-gray-900 dark:text-gray-100">Nenhum pedido concluído ainda.</p>
+        <p className="py-6 text-center text-sm text-gray-600">Nenhum pedido concluído ainda.</p>
       )}
       {tab === 'history' && history.length === 0 && (
-        <p className="py-6 text-center text-sm text-gray-900 dark:text-gray-100">
+        <p className="py-6 text-center text-sm text-gray-600">
           Nenhum pedido arquivado. Todo dia às 2h da manhã, pedidos online esquecidos do dia anterior caem aqui automaticamente.
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {tab === 'preparing' && canAccept && pending.map((o) => (
           <OnlineOrderCard key={o.id} order={o} action={{ label: 'Aceitar Pedido', pending: accept.isPending, onClick: () => accept.mutate(o.id) }} />
         ))}
@@ -264,42 +264,46 @@ function OnlineOrderCard({
   // Pedido arquivado pode ser de qualquer dia anterior — só a hora (como nas abas ao vivo,
   // sempre "hoje") ficaria ambígua, por isso mostra data + hora aqui.
   return (
-    <Card className="!p-3">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-bold">
-          <Icon size={16} className="text-brand" /> {orderTypeLabels[order.orderType]}
-          <span className="font-normal text-gray-900 dark:text-gray-100">· #{order.number}</span>
+    <Card className="overflow-hidden !p-0">
+      <div className="flex items-center justify-between border-b border-line bg-gray-50 px-3.5 py-2.5">
+        <span className="flex items-center gap-2">
+          <span className="num text-[17px] font-semibold tracking-[-0.01em] text-gray-900">#{order.number}</span>
+          <span className={order.orderType === 'DELIVERY' ? 'badge-info' : 'badge-brand'}>
+            <Icon size={12} /> {orderTypeLabels[order.orderType]}
+          </span>
+          {order.status === 'PENDING' && <span className="badge-warning">Novo</span>}
         </span>
-        <span className="text-xs text-gray-900 dark:text-gray-100">{order.archivedAt ? dateTime(order.openedAt) : time(order.openedAt)}</span>
+        <span className="num text-xs text-gray-500">{order.archivedAt ? dateTime(order.openedAt) : time(order.openedAt)}</span>
       </div>
+      <div className="px-3.5 pb-3.5">
       {order.archivedAt && (
-        <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+        <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-600">
           <Archive size={11} /> Arquivado em {dateTime(order.archivedAt)}
         </div>
       )}
 
-      <div className="mt-1.5 text-sm">
-        <div className="font-medium">{order.customer?.name ?? '—'}</div>
+      <div className="mt-2.5 text-sm">
+        <div className="font-medium text-gray-900">{order.customer?.name ?? '—'}</div>
         {order.customer?.phone && (
-          <div className="flex items-center gap-1 text-xs text-gray-900 dark:text-gray-100">
+          <div className="flex items-center gap-1 text-xs text-gray-500">
             <Phone size={11} /> {order.customer.phone}
           </div>
         )}
         {order.orderType === 'DELIVERY' && (
-          <div className="mt-0.5 text-xs text-gray-900 dark:text-gray-100">
+          <div className="mt-0.5 text-xs text-gray-500">
             {order.deliveryStreet}, {order.deliveryNumber}
             {order.deliveryComplement ? ` — ${order.deliveryComplement}` : ''} · {order.deliveryZone?.name}
             {order.deliveryCep ? ` · CEP ${order.deliveryCep}` : ''}
           </div>
         )}
         {order.orderType === 'DELIVERY' && order.deliveryFeeWaivedByOrderNumber != null && (
-          <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+          <div className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
             Taxa de entrega isenta · entregar junto do pedido #{order.deliveryFeeWaivedByOrderNumber}
           </div>
         )}
       </div>
 
-      <div className="mt-2 space-y-1 border-t border-gray-100 pt-2 dark:border-gray-800">
+      <div className="mt-2 space-y-1 border-t border-line pt-2">
         {order.items.filter((i) => i.status !== 'CANCELLED').map((it) => (
           <div key={it.id} className="flex items-center justify-between text-xs">
             <span>
@@ -313,22 +317,22 @@ function OnlineOrderCard({
         ))}
       </div>
 
-      <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-2 text-xs dark:border-gray-800">
-        <span className="text-gray-900 dark:text-gray-100">
+      <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-2 text-xs">
+        <span className="text-gray-600">
           {order.declaredPaymentMethod ? paymentMethodLabels[order.declaredPaymentMethod] : '—'}
         </span>
-        <span className="font-semibold text-brand">{brl(order.totals.total)}</span>
+        <span className="num text-sm font-semibold text-gray-900">{brl(order.totals.total)}</span>
       </div>
 
       {order.estimatedReadyAt && (
-        <div className="mt-1 text-xs text-gray-900 dark:text-gray-100">
-          Prometido ao cliente: até <span className="font-medium text-gray-700 dark:text-gray-300">{time(order.estimatedReadyAt)}</span>
+        <div className="mt-1 text-xs text-gray-500">
+          Prometido ao cliente: até <span className="num font-medium text-gray-800">{time(order.estimatedReadyAt)}</span>
         </div>
       )}
 
       {action && (
         <button
-          className="btn-primary mt-2 w-full !py-2 text-sm"
+          className="btn-primary mt-3 w-full"
           disabled={action.pending}
           onClick={action.onClick}
         >
@@ -337,13 +341,14 @@ function OnlineOrderCard({
       )}
       {reprint && (
         <button
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+          className="btn-secondary btn-sm mt-2 w-full"
           disabled={reprint.pending}
           onClick={reprint.onClick}
         >
           <Printer size={14} /> {reprint.pending ? 'Enviando…' : 'Reimprimir'}
         </button>
       )}
+      </div>
     </Card>
   );
 }
