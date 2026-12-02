@@ -179,6 +179,83 @@ export const stockMovementSchema = z
   })
   .strict();
 
+// ── Compras, fornecedores e despesas ──
+
+export const supplierSchema = z.object({
+  name: text(z.string().min(2)),
+  phone: text(z.string().max(30)).optional(),
+  email: text(z.string().max(120)).optional(),
+  note: text(z.string().max(300)).optional(),
+});
+
+export const supplierUpdateSchema = supplierSchema
+  .partial()
+  .extend({ active: z.boolean().optional() })
+  .strict();
+
+export const purchaseSchema = z.object({
+  supplierId: z.string().uuid().optional(),
+  expectedAt: z.coerce.date().optional(),
+  note: text(z.string().max(300)).optional(),
+  status: z.enum(['DRAFT', 'ORDERED']).optional(),
+  items: z
+    .array(
+      z.object({
+        ingredientId: z.string().uuid(),
+        quantity: z.number().positive(),
+        unitCost: z.number().nonnegative(),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+
+export const purchaseStatusSchema = z.object({ status: z.enum(['DRAFT', 'ORDERED', 'CANCELLED']) }).strict();
+
+/**
+ * Conferência de recebimento. `received` é o que de fato chegou, por insumo; insumo
+ * ausente da lista significa "chegou o que foi pedido".
+ */
+export const purchaseReceiveSchema = z
+  .object({
+    received: z.record(z.string().uuid(), z.number().nonnegative()).optional(),
+    note: text(z.string().max(300)).optional(),
+    createExpense: z.boolean().optional(),
+    paid: z.boolean().optional(),
+  })
+  .strict();
+
+const expenseCategory = z.enum([
+  'INGREDIENTS',
+  'PAYROLL',
+  'RENT',
+  'UTILITIES',
+  'TAXES',
+  'FEES',
+  'MAINTENANCE',
+  'MARKETING',
+  'OTHER',
+]);
+
+export const expenseSchema = z.object({
+  category: expenseCategory,
+  description: text(z.string().min(2).max(200)),
+  amount: z.number().positive(),
+  dueDate: z.coerce.date().optional(),
+  paidAt: z.coerce.date().nullable().optional(),
+  supplierId: z.string().uuid().optional(),
+});
+
+export const expenseUpdateSchema = expenseSchema
+  .partial()
+  .extend({
+    dueDate: z.coerce.date().nullable().optional(),
+    supplierId: z.string().uuid().nullable().optional(),
+  })
+  .strict();
+
+export const expensePaidSchema = z.object({ paid: z.boolean() }).strict();
+
 /** Liga/desliga a baixa automática de estoque na venda. */
 export const stockAutoConsumeSchema = z.object({ stockAutoConsume: z.boolean() }).strict();
 

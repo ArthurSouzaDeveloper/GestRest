@@ -138,6 +138,29 @@ enum StockMovementType {
   ADJUSTMENT // Inventário: acerta o saldo pro valor contado
 }
 
+// Situação de um pedido de compra. RECEIVED é terminal e é o estado que gera as entradas
+// de estoque — ver purchase.service.ts#receive.
+enum PurchaseStatus {
+  DRAFT // Rascunho/cotação, ainda não pedido ao fornecedor
+  ORDERED // Pedido feito, esperando chegar
+  RECEIVED // Recebido e conferido: deu entrada no estoque
+  CANCELLED
+}
+
+// Natureza da despesa. Enum em vez de texto livre pra o relatório poder somar por
+// categoria sem depender de todo mundo digitar igual.
+enum ExpenseCategory {
+  INGREDIENTS // Insumos e mercadoria
+  PAYROLL // Folha, diárias, encargos
+  RENT // Aluguel e condomínio
+  UTILITIES // Luz, água, gás, internet
+  TAXES // Impostos e taxas
+  FEES // Taxa de cartão, taxa de app, tarifa de banco
+  MAINTENANCE // Manutenção, reparo, equipamento
+  MARKETING
+  OTHER
+}
+
 enum PrintJobStatus {
   PENDING
   PRINTED
@@ -255,6 +278,9 @@ model Restaurant {
 
   printJobs      PrintJob[]
   stockMovements StockMovement[]
+  suppliers      Supplier[]
+  purchaseOrders PurchaseOrder[]
+  expenses       Expense[]
 
   @@map("restaurants")
 }
@@ -283,6 +309,8 @@ model User {
   auditLogs      AuditLog[]
   payments       Payment[]
   stockMovements StockMovement[]
+  purchaseOrders PurchaseOrder[]
+  expenses       Expense[]
 
   @@index([role])
   @@index([restaurantId])
@@ -549,6 +577,7 @@ model Ingredient {
   additionals      Additional[]    @relation("AdditionalIngredients")
   stockMovements   StockMovement[]
   recipeLines      RecipeLine[]
+  purchaseItems    PurchaseItem[]
 
   @@unique([restaurantId, name])
   @@map("ingredients")
@@ -754,6 +783,106 @@ model AuditLog {
   @@index([restaurantId, createdAt])
   @@index([action])
   @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// COMPRAS, FORNECEDORES & DESPESAS
+// ─────────────────────────────────────────────────────────────
+
+model Supplier {
+  id           String     @id @default(uuid())
+  name         String
+  phone        String?
+  email        String?
+  note         String?
+  active       Boolean    @default(true)
+  // Exclusão é arquivamento, igual a produto/adicional/usuário: um fornecedor com compra
+  // no histórico não pode desaparecer dele.
+  deletedAt    DateTime?
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  purchases PurchaseOrder[]
+  expenses  Expense[]
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId, active])
+  @@map("suppliers")
+}
+
+// Pedido de compra. Vira entrada de estoque só quando é RECEBIDO (nunca quando é criado):
+// o que foi pedido e o que chegou são coisas diferentes, e é na conferência que o saldo
+// muda. Cada item guarda a quantidade recebida, que pode ser menor que a pedida.
+model PurchaseOrder {
+  id           String         @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  supplierId   String?
+  // SetNull: arquivar um fornecedor nunca pode apagar a compra que já foi feita dele.
+  supplier     Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  status       PurchaseStatus @default(DRAFT)
+  expectedAt   DateTime?
+  receivedAt   DateTime?
+  note         String?
+  // Quem lançou. Restrict pelo mesmo motivo de Payment.cashier.
+  userId       String?
+  user         User?          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  items    PurchaseItem[]
+  expenses Expense[]
+
+  @@index([restaurantId, status])
+  @@index([restaurantId, createdAt])
+  @@map("purchase_orders")
+}
+
+model PurchaseItem {
+  id               String        @id @default(uuid())
+  purchaseOrderId  String
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  ingredientId     String
+  ingredient       Ingredient    @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  // Quantidade pedida, na unidade do insumo.
+  quantity         Decimal       @db.Decimal(12, 3)
+  unitCost         Decimal       @db.Decimal(12, 4)
+  // Quantidade de fato conferida no recebimento. Nula enquanto não recebido; pode ser
+  // menor que a pedida (faltou) ou maior (veio sobrando), e é ela que vira estoque.
+  receivedQuantity Decimal?      @db.Decimal(12, 3)
+
+  @@unique([purchaseOrderId, ingredientId])
+  @@index([ingredientId])
+  @@map("purchase_items")
+}
+
+// Despesa do restaurante: o outro lado do caixa. `paidAt` nulo = conta a pagar; preenchido
+// = despesa paga. Fica separada de Payment de propósito: Payment é dinheiro que ENTROU de
+// venda, e misturar os dois na mesma tabela é como se perde a conta.
+model Expense {
+  id              String          @id @default(uuid())
+  restaurantId    String
+  restaurant      Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category        ExpenseCategory @default(OTHER)
+  description     String
+  amount          Decimal         @db.Decimal(12, 2)
+  dueDate         DateTime?
+  paidAt          DateTime?
+  supplierId      String?
+  supplier        Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  // Compra que originou a despesa, quando ela nasceu de um recebimento.
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder?  @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  userId          String?
+  user            User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([restaurantId, paidAt])
+  @@index([restaurantId, dueDate])
+  @@map("expenses")
 }
 
 // ─────────────────────────────────────────────────────────────
