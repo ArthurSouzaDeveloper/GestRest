@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import { Card, PageHeader, Spinner } from '../components/ui';
@@ -52,6 +53,7 @@ function details(row: AuditRow): string {
   return parts.length > 0 ? parts.join(' · ') : '—';
 }
 
+/** Toda AuditAction do schema, em português. Sem a entrada, a tela mostrava o enum cru. */
 const ACTION_LABELS: Record<string, string> = {
   ORDER_CREATED: 'Pedido criado',
   ORDER_UPDATED: 'Pedido editado',
@@ -65,20 +67,112 @@ const ACTION_LABELS: Record<string, string> = {
   TABLE_CLOSED: 'Mesa fechada',
   LOGIN: 'Login',
   USER_CREATED: 'Usuário criado',
+  USER_UPDATED: 'Usuário editado',
+  USER_REMOVED: 'Usuário excluído',
+  USER_RESTORED: 'Usuário reativado',
+  RESTAURANT_CREATED: 'Restaurante criado',
+  RESTAURANT_STATUS_CHANGED: 'Restaurante ativado/desativado',
+  RESTAURANT_REMOVED: 'Restaurante removido',
+  CUSTOMER_ANONYMIZED: 'Cliente anonimizado',
+  PUBLIC_ORDER_CREATED: 'Pedido pelo site',
+  ORDER_ACCEPTED: 'Pedido aceito',
+  REFRESH_TOKEN_REUSE_DETECTED: 'Sessão suspeita derrubada',
+  PRINTER_AGENT_KEY_GENERATED: 'Chave de impressão gerada',
+  ONLINE_ORDERS_PAUSE_CHANGED: 'Pedidos online pausados/retomados',
 };
 
+const today = () => new Date().toISOString().slice(0, 10);
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+
+interface TeamMember {
+  id: string;
+  name: string;
+}
+
 export default function Audit() {
-  const { data = [], isLoading } = useQuery({
-    queryKey: ['audit'],
-    queryFn: async () => (await api.get<AuditRow[]>('/audit', { params: { take: 100 } })).data,
+  const [action, setAction] = useState('');
+  const [userId, setUserId] = useState('');
+  const [from, setFrom] = useState(daysAgo(7));
+  const [to, setTo] = useState(today());
+
+  // Equipe pra popular o filtro de usuário. `/users` já é ADMIN/MANAGER, os mesmos perfis
+  // que acessam esta tela.
+  const { data: team = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => (await api.get<TeamMember[]>('/users')).data,
+  });
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['audit', action, userId, from, to],
+    queryFn: async () =>
+      (
+        await api.get<{ rows: AuditRow[]; total: number }>('/audit', {
+          params: { take: 100, action: action || undefined, userId: userId || undefined, from, to },
+        })
+      ).data,
     refetchInterval: 15000,
   });
 
-  if (isLoading) return <Spinner />;
+  const rows = data?.rows ?? [];
+  const total = data?.total ?? 0;
 
   return (
     <div>
       <PageHeader title="Auditoria" />
+
+      <Card className="mb-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm">
+            <span className="mb-1 block text-gray-900 dark:text-gray-100">De</span>
+            <input type="date" className="input" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-gray-900 dark:text-gray-100">Até</span>
+            <input type="date" className="input" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-gray-900 dark:text-gray-100">Ação</span>
+            <select className="input" value={action} onChange={(e) => setAction(e.target.value)}>
+              <option value="">Todas</option>
+              {Object.entries(ACTION_LABELS)
+                .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+                .map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-gray-900 dark:text-gray-100">Usuário</span>
+            <select className="input" value={userId} onChange={(e) => setUserId(e.target.value)}>
+              <option value="">Todos</option>
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </Card>
+
+      {isLoading ? (
+        <Spinner />
+      ) : (
+        <AuditTable rows={rows} total={total} />
+      )}
+    </div>
+  );
+}
+
+function AuditTable({ rows, total }: { rows: AuditRow[]; total: number }) {
+  return (
+    <div>
       <Card className="!p-0">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
@@ -92,7 +186,14 @@ export default function Audit() {
             </tr>
           </thead>
           <tbody>
-            {data.map((row) => (
+            {rows.length === 0 && (
+              <tr>
+                <td className="p-4 text-gray-900 dark:text-gray-100" colSpan={5}>
+                  Nenhum registro nesse filtro.
+                </td>
+              </tr>
+            )}
+            {rows.map((row) => (
               <tr key={row.id} className="border-b border-gray-50 dark:border-gray-800">
                 <td className="p-3 text-gray-900 dark:text-gray-100">{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
                 <td className="p-3">{row.user?.name ?? '—'}</td>
@@ -105,6 +206,13 @@ export default function Audit() {
         </table>
         </div>
       </Card>
+      <p className="mt-2 text-sm text-gray-900 dark:text-gray-100">
+        {total === 0
+          ? 'Nenhum registro'
+          : total > rows.length
+            ? `Mostrando os ${rows.length} mais recentes de ${total} registros. Refine o filtro para ver o resto.`
+            : `${total} ${total === 1 ? 'registro' : 'registros'}`}
+      </p>
     </div>
   );
 }

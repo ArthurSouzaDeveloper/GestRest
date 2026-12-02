@@ -51,13 +51,45 @@ export const auditService = {
     }
   },
 
-  list(params: { tenantId: string; skip?: number; take?: number }) {
-    return prisma.auditLog.findMany({
-      where: { restaurantId: params.tenantId },
-      orderBy: { createdAt: 'desc' },
-      skip: params.skip ?? 0,
-      take: params.take ?? 50,
-      include: { user: { select: { name: true, role: true } } },
-    });
+  /**
+   * Lista o log do restaurante. Antes aceitava só skip/take: pra achar quem cancelou um
+   * pedido ontem, o gerente paginava uma lista crua — registrar e não conseguir consultar
+   * é quase o mesmo que não registrar. Devolve também o total, pra tela saber se há mais.
+   */
+  async list(params: {
+    tenantId: string;
+    skip?: number;
+    take?: number;
+    action?: AuditAction;
+    userId?: string;
+    from?: Date;
+    to?: Date;
+  }) {
+    const where: Prisma.AuditLogWhereInput = {
+      restaurantId: params.tenantId,
+      ...(params.action ? { action: params.action } : {}),
+      ...(params.userId ? { userId: params.userId } : {}),
+      ...(params.from || params.to
+        ? {
+            createdAt: {
+              ...(params.from ? { gte: params.from } : {}),
+              ...(params.to ? { lte: params.to } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const [rows, total] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: params.skip ?? 0,
+        take: params.take ?? 50,
+        include: { user: { select: { name: true, role: true } } },
+      }),
+      prisma.auditLog.count({ where }),
+    ]);
+
+    return { rows, total };
   },
 };

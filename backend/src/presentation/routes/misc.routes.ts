@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Role } from '@prisma/client';
+import { AuditAction, Role } from '@prisma/client';
 import { asyncHandler } from '../../utils/http';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
@@ -82,6 +82,19 @@ customerRouter.post(
 );
 
 // ── Audit ──
+
+/** Só aceita um valor que é mesmo uma AuditAction; qualquer outro vira "sem filtro". */
+function parseAuditAction(value: unknown): AuditAction | undefined {
+  return typeof value === 'string' && value in AuditAction ? (value as AuditAction) : undefined;
+}
+
+/** Dia (AAAA-MM-DD) ou data ISO do filtro; `edge: 'end'` leva pro fim do dia. */
+function parseDate(value: unknown, edge: 'start' | 'end' = 'start'): Date | undefined {
+  if (typeof value !== 'string' || value === '') return undefined;
+  const date = new Date(edge === 'end' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999` : value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export const auditRouter = Router();
 auditRouter.use(authenticate, authorize(Role.ADMIN, Role.MANAGER));
 auditRouter.get(
@@ -91,7 +104,13 @@ auditRouter.get(
       await auditService.list({
         tenantId: ctx(req).tenantId,
         skip: Number(req.query.skip ?? 0),
-        take: Number(req.query.take ?? 50),
+        take: Math.min(Number(req.query.take ?? 50), 200),
+        action: parseAuditAction(req.query.action),
+        userId: typeof req.query.userId === 'string' && req.query.userId ? req.query.userId : undefined,
+        from: parseDate(req.query.from),
+        // `to` vem como dia (AAAA-MM-DD) do filtro da tela: vale o dia inteiro, então o
+        // corte é no fim dele, senão um filtro de "hoje a hoje" não trazia nada.
+        to: parseDate(req.query.to, 'end'),
       }),
     ),
   ),
