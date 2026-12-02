@@ -39,33 +39,49 @@ interface NavGroup {
 const ALL_STAFF: Role[] = ['ADMIN', 'MANAGER'];
 
 /**
- * Menu em duas áreas: "Operação" (o que roda durante o expediente, na ordem em que o
- * pedido anda: salão → caixa → produção → entrega) e "Gestão" (cadastro, configuração e
- * acompanhamento). Os perfis da equipe só enxergam as telas deles, como antes.
+ * Menu por área, na ordem em que o pedido anda: Atendimento (chega e é cobrado) →
+ * Produção (é feito) → Gestão (cadastro e acompanhamento) → Configurações. Cada perfil
+ * da equipe só enxerga as telas dele, como antes.
+ *
+ * Mesas fica de fora para ADMIN/MANAGER: o restaurante não usa salão nem garçom hoje
+ * (confirmado pelo dono em 02/12/2026), e um item que ninguém abre só atrapalha a
+ * leitura do menu. A rota `/mesas` continua existindo e funcionando — quem tiver perfil
+ * de garçom continua vendo o item e caindo nela ao entrar. Para trazer de volta para os
+ * gerentes, basta somar 'ADMIN' e 'MANAGER' aos `roles` do item.
  */
 const NAV: NavGroup[] = [
   {
     label: null,
-    items: [{ to: '/', label: 'Visão geral', icon: LayoutDashboard, roles: ALL_STAFF }],
+    items: [{ to: '/', label: 'Hoje', icon: LayoutDashboard, roles: ALL_STAFF }],
   },
   {
-    label: 'Operação',
+    label: 'Atendimento',
     items: [
-      { to: '/mesas', label: 'Mesas', icon: Grid3x3, roles: ['ADMIN', 'MANAGER', 'WAITER'] },
+      { to: '/motoboy', label: 'Entregas', icon: Bike, roles: ['ADMIN', 'MANAGER', 'MOTOBOY'] },
       { to: '/caixa', label: 'Caixa', icon: Wallet, roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
+      { to: '/mesas', label: 'Mesas', icon: Grid3x3, roles: ['WAITER'] },
+    ],
+  },
+  {
+    label: 'Produção',
+    items: [
       { to: '/cozinha', label: 'Cozinha', icon: ChefHat, roles: ['ADMIN', 'MANAGER', 'COOK'] },
       { to: '/suqueiros', label: 'Suqueiros', icon: CupSoda, roles: ['ADMIN', 'MANAGER', 'JUICER'] },
-      { to: '/motoboy', label: 'Motoboy', icon: Bike, roles: ['ADMIN', 'MANAGER', 'MOTOBOY'] },
     ],
   },
   {
     label: 'Gestão',
     items: [
       { to: '/produtos', label: 'Cardápio', icon: Package, roles: ALL_STAFF },
-      { to: '/entregas', label: 'Área de entrega', icon: MapPinned, roles: ALL_STAFF },
-      { to: '/relatorios', label: 'Relatórios', icon: BarChart3, roles: ALL_STAFF },
       { to: '/usuarios', label: 'Equipe', icon: Users, roles: ALL_STAFF },
+      { to: '/relatorios', label: 'Relatórios', icon: BarChart3, roles: ALL_STAFF },
       { to: '/auditoria', label: 'Auditoria', icon: ShieldCheck, roles: ALL_STAFF },
+    ],
+  },
+  {
+    label: 'Configurações',
+    items: [
+      { to: '/entregas', label: 'Entrega e pedidos online', icon: MapPinned, roles: ALL_STAFF },
     ],
   },
 ];

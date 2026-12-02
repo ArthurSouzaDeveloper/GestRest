@@ -34,7 +34,8 @@ export default function DeliveryZones() {
   return (
     <div>
       <PageHeader
-        title="Entrega"
+        title="Entrega e pedidos online"
+        subtitle="Previsão de tempo, automações e quanto cobrar por bairro ou distância"
       />
 
       <EtaSettingsCard />
