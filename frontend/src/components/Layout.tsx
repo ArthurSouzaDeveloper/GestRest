@@ -1,11 +1,11 @@
-import { ReactNode, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { ReactNode, useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Grid3x3,
   ChefHat,
   CupSoda,
-  CreditCard,
+  Wallet,
   Package,
   BarChart3,
   Users,
@@ -13,39 +13,115 @@ import {
   LogOut,
   Menu,
   Bike,
+  MapPinned,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../contexts/AuthContext';
 import { OnlineOrdersPauseControl } from './OnlineOrdersPauseControl';
+import { BrandMark } from './BrandMark';
 import type { Role } from '../types';
 
 interface NavItem {
   to: string;
   label: string;
-  icon: ReactNode;
+  icon: typeof LayoutDashboard;
   roles: Role[];
 }
 
-const NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: <LayoutDashboard size={18} />, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/mesas', label: 'Mesas', icon: <Grid3x3 size={18} />, roles: ['ADMIN', 'MANAGER', 'WAITER'] },
-  { to: '/cozinha', label: 'Cozinha', icon: <ChefHat size={18} />, roles: ['ADMIN', 'MANAGER', 'COOK'] },
-  { to: '/suqueiros', label: 'Suqueiros', icon: <CupSoda size={18} />, roles: ['ADMIN', 'MANAGER', 'JUICER'] },
-  { to: '/caixa', label: 'Caixa', icon: <CreditCard size={18} />, roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
-  { to: '/motoboy', label: 'Motoboy', icon: <Bike size={18} />, roles: ['ADMIN', 'MANAGER', 'MOTOBOY'] },
-  { to: '/produtos', label: 'Produtos', icon: <Package size={18} />, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/entregas', label: 'Entregas', icon: <Bike size={18} />, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/relatorios', label: 'Relatórios', icon: <BarChart3 size={18} />, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/usuarios', label: 'Usuários', icon: <Users size={18} />, roles: ['ADMIN', 'MANAGER'] },
-  { to: '/auditoria', label: 'Auditoria', icon: <ShieldCheck size={18} />, roles: ['ADMIN', 'MANAGER'] },
+interface NavGroup {
+  label: string | null;
+  items: NavItem[];
+}
+
+const ALL_STAFF: Role[] = ['ADMIN', 'MANAGER'];
+
+/**
+ * Menu em duas áreas: "Operação" (o que roda durante o expediente, na ordem em que o
+ * pedido anda: salão → caixa → produção → entrega) e "Gestão" (cadastro, configuração e
+ * acompanhamento). Os perfis da equipe só enxergam as telas deles, como antes.
+ */
+const NAV: NavGroup[] = [
+  {
+    label: null,
+    items: [{ to: '/', label: 'Visão geral', icon: LayoutDashboard, roles: ALL_STAFF }],
+  },
+  {
+    label: 'Operação',
+    items: [
+      { to: '/mesas', label: 'Mesas', icon: Grid3x3, roles: ['ADMIN', 'MANAGER', 'WAITER'] },
+      { to: '/caixa', label: 'Caixa', icon: Wallet, roles: ['ADMIN', 'MANAGER', 'CASHIER'] },
+      { to: '/cozinha', label: 'Cozinha', icon: ChefHat, roles: ['ADMIN', 'MANAGER', 'COOK'] },
+      { to: '/suqueiros', label: 'Suqueiros', icon: CupSoda, roles: ['ADMIN', 'MANAGER', 'JUICER'] },
+      { to: '/motoboy', label: 'Motoboy', icon: Bike, roles: ['ADMIN', 'MANAGER', 'MOTOBOY'] },
+    ],
+  },
+  {
+    label: 'Gestão',
+    items: [
+      { to: '/produtos', label: 'Cardápio', icon: Package, roles: ALL_STAFF },
+      { to: '/entregas', label: 'Área de entrega', icon: MapPinned, roles: ALL_STAFF },
+      { to: '/relatorios', label: 'Relatórios', icon: BarChart3, roles: ALL_STAFF },
+      { to: '/usuarios', label: 'Equipe', icon: Users, roles: ALL_STAFF },
+      { to: '/auditoria', label: 'Auditoria', icon: ShieldCheck, roles: ALL_STAFF },
+    ],
+  },
 ];
+
+const ROLE_LABELS: Record<Role, string> = {
+  SUPERADMIN: 'Super Admin',
+  ADMIN: 'Administrador',
+  MANAGER: 'Gerente',
+  WAITER: 'Garçom',
+  JUICER: 'Suqueiro',
+  COOK: 'Cozinha',
+  CASHIER: 'Caixa',
+  MOTOBOY: 'Motoboy',
+};
+
+const COLLAPSE_KEY = 'gr.sidebar.collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function initials(name?: string): string {
+  if (!name) return '?';
+  // Ignora artigos/preposições ("O Rei do Suco" → "RS").
+  const parts = name.trim().split(/\s+/).filter((w, _i, all) => all.length === 1 || w.length > 2);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout, hasRole } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
 
-  const items = NAV.filter((n) => hasRole(...n.roles));
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* navegador sem storage: só não lembra a preferência */
+    }
+  }, [collapsed]);
+
+  // Fecha o menu do celular ao trocar de tela.
+  useEffect(() => setOpen(false), [location.pathname]);
+
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((n) => hasRole(...n.roles)) })).filter(
+    (g) => g.items.length > 0,
+  );
+  const current = groups
+    .flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })))
+    .find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)));
 
   const handleLogout = async () => {
     // Volta pro login com a marca do restaurante (/r/:slug), não pro genérico — sem isso,
@@ -56,71 +132,173 @@ export function Layout({ children }: { children: ReactNode }) {
     navigate(loginPath);
   };
 
-  return (
-    <div className="flex min-h-screen">
-      {/* Sidebar */}
-      <aside
-        className={clsx(
-          'fixed inset-y-0 left-0 z-40 w-60 transform border-r border-gray-200 bg-white transition-transform dark:border-gray-800 dark:bg-gray-900 lg:static lg:translate-x-0',
-          open ? 'translate-x-0' : '-translate-x-full',
-        )}
-      >
-        <div className="flex h-16 items-center gap-2 border-b border-gray-200 px-5 dark:border-gray-800">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand text-sm font-bold text-white">
-            GR
-          </div>
-          <span className="text-lg font-semibold">GestRest</span>
-        </div>
-        <nav className="flex flex-col gap-1 p-3">
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
+  const sidebar = (mobile: boolean) => {
+    const narrow = collapsed && !mobile;
+    return (
+      <div className="flex h-full flex-col bg-ink text-[#C9D3D1]">
+        <div className={clsx('flex h-14 shrink-0 items-center gap-2.5', narrow ? 'justify-center px-0' : 'px-4')}>
+          <BrandMark className="h-7 w-7 shrink-0" />
+          {!narrow && (
+            <span className="text-[15px] font-semibold tracking-[-0.01em] text-white">GestRest</span>
+          )}
+          {mobile && (
+            <button
+              className="ml-auto rounded-md p-1.5 text-[#9FB0AD] hover:bg-ink-soft hover:text-white"
               onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition',
-                  isActive
-                    ? 'bg-brand text-white'
-                    : 'text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800',
-                )
-              }
+              aria-label="Fechar menu"
             >
-              {item.icon}
-              {item.label}
-            </NavLink>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        {user?.restaurant && (
+          <div className={clsx('mb-2 shrink-0', narrow ? 'px-2' : 'px-3')}>
+            <div
+              className={clsx(
+                'flex items-center gap-2.5 rounded-md border border-ink-line bg-ink-soft/60',
+                narrow ? 'justify-center p-1.5' : 'px-2.5 py-2',
+              )}
+              title={user.restaurant.name}
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#2A4743] text-[11px] font-semibold text-white">
+                {initials(user.restaurant.name)}
+              </span>
+              {!narrow && (
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-medium text-white">{user.restaurant.name}</div>
+                  <div className="text-2xs text-[#8EA19E]">Unidade</div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <nav className={clsx('flex-1 overflow-y-auto pb-4', narrow ? 'px-2' : 'px-3')} aria-label="Menu principal">
+          {groups.map((g, gi) => (
+            <div key={g.label ?? gi} className={gi > 0 ? 'mt-5' : 'mt-1'}>
+              {g.label &&
+                (narrow ? (
+                  <div className="mx-auto mb-2 h-px w-6 bg-ink-line" />
+                ) : (
+                  <div className="mb-1.5 px-2.5 text-2xs font-medium uppercase tracking-[0.1em] text-[#6F8582]">
+                    {g.label}
+                  </div>
+                ))}
+              <div className="flex flex-col gap-0.5">
+                {g.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === '/'}
+                      title={narrow ? item.label : undefined}
+                      className={({ isActive }) =>
+                        clsx(
+                          'relative flex h-9 items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors',
+                          narrow ? 'justify-center' : 'px-2.5',
+                          isActive
+                            ? 'bg-[#22403C] text-white before:absolute before:-left-3 before:top-2 before:h-5 before:w-[3px] before:rounded-r before:bg-[#5FC1B2]'
+                            : 'text-[#B5C2C0] hover:bg-ink-soft hover:text-white',
+                        )
+                      }
+                    >
+                      <Icon size={17} strokeWidth={1.75} className="shrink-0" />
+                      {!narrow && <span className="truncate">{item.label}</span>}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </nav>
-      </aside>
 
-      {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-900">
-          <button className="btn-secondary lg:hidden" onClick={() => setOpen((v) => !v)}>
-            <Menu size={18} />
-          </button>
-          <div className="hidden lg:block">
-            {user?.restaurant && (
-              <div className="text-sm font-medium">{user.restaurant.name}</div>
+        <div className={clsx('shrink-0 border-t border-ink-line', narrow ? 'p-2' : 'p-3')}>
+          <div className={clsx('flex items-center gap-2.5', narrow && 'flex-col')}>
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2A4743] text-xs font-semibold text-white"
+              title={user?.name}
+            >
+              {initials(user?.name)}
+            </span>
+            {!narrow && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium text-white">{user?.name}</div>
+                <div className="text-2xs text-[#8EA19E]">{user ? ROLE_LABELS[user.role] : ''}</div>
+              </div>
             )}
-            <div className="text-xs text-gray-900 dark:text-gray-100">
-              {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <OnlineOrdersPauseControl placement="button" />
-            <div className="text-right">
-              <div className="text-sm font-medium">{user?.name}</div>
-              <div className="text-xs text-gray-900 dark:text-gray-100">{user?.role}</div>
-            </div>
-            <button className="btn-secondary" onClick={handleLogout} title="Sair">
+            <button
+              className="rounded-md p-1.5 text-[#9FB0AD] hover:bg-ink-soft hover:text-white"
+              onClick={handleLogout}
+              title="Sair"
+              aria-label="Sair"
+            >
               <LogOut size={16} />
             </button>
           </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Sidebar fixa (computador) */}
+      <aside
+        className={clsx(
+          'sticky top-0 hidden h-screen shrink-0 transition-[width] duration-150 lg:block',
+          collapsed ? 'w-[64px]' : 'w-[232px]',
+        )}
+      >
+        {sidebar(false)}
+      </aside>
+
+      {/* Sidebar em gaveta (celular/tablet) */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-gray-950/40" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[260px] shadow-pop">{sidebar(true)}</aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur lg:px-6">
+          <button
+            className="-ml-1.5 rounded-md p-1.5 text-gray-600 hover:bg-gray-100 lg:hidden"
+            onClick={() => setOpen(true)}
+            aria-label="Abrir menu"
+          >
+            <Menu size={20} />
+          </button>
+          <button
+            className="-ml-2 hidden rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 lg:inline-flex"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+
+          <nav className="flex min-w-0 items-center gap-1.5 text-sm" aria-label="Você está em">
+            {current?.group && (
+              <>
+                <span className="hidden text-gray-500 sm:inline">{current.group}</span>
+                <span className="hidden text-gray-300 sm:inline">/</span>
+              </>
+            )}
+            <span className="truncate font-medium text-gray-900">{current?.label ?? ''}</span>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3">
+            <OnlineOrdersPauseControl placement="button" />
+            <span className="hidden text-[13px] text-gray-500 xl:inline">
+              {new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')}
+            </span>
+          </div>
         </header>
         <OnlineOrdersPauseControl placement="banner" />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
+        <main className="flex-1 px-4 py-5 lg:px-6 lg:py-6">{children}</main>
       </div>
     </div>
   );

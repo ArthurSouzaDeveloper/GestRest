@@ -49,7 +49,7 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-gray-950">
+    <div className="flex min-h-screen bg-white">
       <div className="flex w-full flex-col justify-center px-6 py-12 sm:px-12 md:w-[440px] md:flex-none lg:w-[480px]">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8 flex flex-col items-start">
@@ -57,17 +57,17 @@ export default function Login() {
             {slug && restaurant ? (
               <>
                 <h1 className="mt-4 text-xl font-semibold">{restaurant.name}</h1>
-                <p className="text-sm text-gray-900 dark:text-gray-100">Acesso da equipe · GestRest</p>
+                <p className="text-sm text-gray-600">Acesso da equipe · GestRest</p>
               </>
             ) : slug && notFound ? (
               <>
                 <h1 className="mt-4 text-xl font-semibold">Restaurante não encontrado</h1>
-                <p className="text-sm text-gray-900 dark:text-gray-100">Verifique o link de acesso.</p>
+                <p className="text-sm text-gray-600">Verifique o link de acesso.</p>
               </>
             ) : (
               <>
                 <h1 className="mt-4 text-xl font-semibold">GestRest</h1>
-                <p className="text-sm text-gray-900 dark:text-gray-100">Sistema de Gestão de Restaurante</p>
+                <p className="text-sm text-gray-600">Sistema de Gestão de Restaurante</p>
               </>
             )}
           </div>

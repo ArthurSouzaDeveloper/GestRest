@@ -48,30 +48,53 @@ export default function Tables() {
     <div>
       <PageHeader
         title="Mesas"
+        subtitle={`${tables.filter((t) => t.status !== 'FREE').length} de ${tables.length} ocupadas`}
+        action={
+          <div className="hidden items-center gap-3 text-[13px] text-gray-500 sm:flex">
+            {([
+              ['FREE', 'Livre'],
+              ['OCCUPIED', 'Ocupada'],
+              ['IN_PRODUCTION', 'Em produção'],
+              ['READY_FOR_PAYMENT', 'Pronta p/ pagar'],
+            ] as const).map(([k, label]) => (
+              <span key={k} className="flex items-center gap-1.5">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    k === 'FREE'
+                      ? 'bg-gray-300'
+                      : k === 'OCCUPIED'
+                        ? 'bg-brand'
+                        : k === 'IN_PRODUCTION'
+                          ? 'bg-yellow-400'
+                          : 'bg-green-500'
+                  }`}
+                />
+                {label}
+              </span>
+            ))}
+          </div>
+        }
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8">
         {tables.map((t) => {
           const comandaCount = t.orders?.length ?? 0;
           return (
             <button
               key={t.id}
               onClick={() => (comandaCount === 0 ? setOpenTable(t) : setComandasTable(t))}
-              className={`relative rounded-lg border-2 p-4 text-left transition hover:shadow ${tableClass(t.status)}`}
+              className={`relative flex aspect-[4/3] flex-col justify-between rounded-lg border p-3 text-left transition-colors hover:border-gray-400 ${tableClass(t.status)}`}
             >
-              {comandaCount > 1 && (
-                <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-bold text-white shadow">
-                  {comandaCount}
-                </span>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{t.number}</span>
-                <span className="flex items-center gap-1 text-xs opacity-70">
+              <div className="flex items-start justify-between">
+                <span className="num text-2xl font-semibold leading-none tracking-[-0.02em]">{t.number}</span>
+                <span className="flex items-center gap-1 text-xs text-gray-500">
                   <Users size={12} /> {t.seats}
                 </span>
               </div>
-              <div className="mt-2 text-xs font-medium">{tableLabels[t.status]}</div>
-              {comandaCount > 1 && <div className="text-[11px] opacity-70">{comandaCount} comandas</div>}
+              <div>
+                <div className="text-[13px] font-medium">{tableLabels[t.status]}</div>
+                {comandaCount > 1 && <div className="text-xs opacity-70">{comandaCount} comandas</div>}
+              </div>
             </button>
           );
         })}
@@ -122,7 +145,7 @@ function ComandasListModal({
   return (
     <Modal open={!!table} onClose={onClose} title={`Mesa ${table?.number ?? ''} — Comandas`}>
       <div className="space-y-3">
-        {comandas.length === 0 && <p className="text-sm text-gray-900 dark:text-gray-100">Nenhuma comanda aberta nesta mesa.</p>}
+        {comandas.length === 0 && <p className="text-sm text-gray-600">Nenhuma comanda aberta nesta mesa.</p>}
         <div className="space-y-2">
           {comandas.map((o) => (
             <button
@@ -134,11 +157,11 @@ function ComandasListModal({
                 <div className="text-sm font-medium">
                   Comanda #{o.number} {o.customer?.name ? `— ${o.customer.name}` : ''}
                 </div>
-                <div className="text-xs text-gray-900 dark:text-gray-100">
+                <div className="text-xs text-gray-500">
                   {o.peopleCount} pessoa(s) · aberta às {time(o.openedAt)}
                 </div>
               </div>
-              <span className="text-xs font-medium text-gray-900 dark:text-gray-100">{orderStatusLabels[o.status]}</span>
+              <span className="text-xs font-medium text-gray-900">{orderStatusLabels[o.status]}</span>
             </button>
           ))}
         </div>
@@ -271,11 +294,11 @@ function OrderModal({ orderId, onClose }: { orderId: string; onClose: () => void
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-900 dark:text-gray-100">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
               <span>Cliente: {order.customer?.name ?? '—'}</span>
               <span>Garçom: {order.waiter?.name ?? '—'}</span>
-              <span className="flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-600 dark:bg-green-300" />
+              <span className="flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
                 Aberta às {time(order.openedAt)}
               </span>
             </div>
@@ -305,18 +328,18 @@ function OrderModal({ orderId, onClose }: { orderId: string; onClose: () => void
                     <div>
                       <span className="font-medium">{it.quantity}× {it.comboLabel ?? it.product.name}</span>
                       {it.additionals.length > 0 && (
-                        <span className="text-xs text-gray-900 dark:text-gray-100"> ({it.additionals.map((a) => a.name).join(', ')})</span>
+                        <span className="text-xs text-gray-500"> ({it.additionals.map((a) => a.name).join(', ')})</span>
                       )}
                       {!!it.removedIngredients?.length && (
                         <span className="ml-1 text-xs font-semibold text-red-600">sem {it.removedIngredients.join(', ').toLowerCase()}</span>
                       )}
-                      {it.notes && <span className="ml-1 text-xs italic text-gray-900 dark:text-gray-100">— {it.notes}</span>}
+                      {it.notes && <span className="ml-1 text-xs italic text-gray-900">— {it.notes}</span>}
                     </div>
                     <div className="flex items-center gap-2">
                       <ProductionBadge status={it.status} />
                       {it.status !== 'CANCELLED' && (
                         <button
-                          className="text-gray-900 dark:text-gray-100 hover:text-red-600"
+                          className="text-gray-900 hover:text-red-600"
                           title="Cancelar item (lançado por engano)"
                           disabled={cancelItem.isPending}
                           onClick={() => {
@@ -330,8 +353,8 @@ function OrderModal({ orderId, onClose }: { orderId: string; onClose: () => void
                   </div>
                 ))}
               </div>
-              <div className="mt-3 flex justify-between border-t border-gray-100 pt-2 text-sm dark:border-gray-800">
-                <span className="text-gray-900 dark:text-gray-100">Total parcial</span>
+              <div className="mt-3 flex justify-between border-t border-gray-100 pt-2 text-sm">
+                <span className="text-gray-900">Total parcial</span>
                 <span className="font-semibold">{brl(order.totals.total)}</span>
               </div>
             </Card>
@@ -343,7 +366,7 @@ function OrderModal({ orderId, onClose }: { orderId: string; onClose: () => void
             <OrderComposer draft={draft} setDraft={setDraft} />
           </div>
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-gray-100 bg-white px-6 py-3 dark:border-gray-800 dark:bg-gray-900">
+          <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-gray-100 bg-white px-6 py-3">
             {draftCount > 0 ? (
               <div className="flex items-center justify-between gap-4 rounded-2xl bg-brand px-5 py-3.5 shadow-lg shadow-brand/25">
                 <div className="flex flex-col leading-tight">

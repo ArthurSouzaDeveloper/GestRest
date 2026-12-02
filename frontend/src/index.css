@@ -1,15 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tokens do design system do GestRest. Canais RGB (sem vírgula) pra o Tailwind
+   conseguir aplicar opacidade: bg-primary/10, border-line etc. (tailwind.config.js).
+   ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  color-scheme: light dark;
-  --brand-rgb: 30 58 138;
-  --brand-50: #eff4ff;
-  --brand-100: #dbe6fe;
-  --brand-600: #1b3478;
-  --brand-700: #172c66;
+  color-scheme: light;
+
+  --gr-primary: 14 94 87;        /* #0E5E57  verde-petróleo */
+  --gr-primary-hover: 11 74 68;  /* #0B4A44 */
+  --gr-primary-soft: 238 245 243;/* #EEF5F3 */
+  --gr-secondary: 65 65 61;      /* #41413D  ações secundárias */
+
+  --gr-bg: 247 247 245;          /* #F7F7F5  fundo da aplicação */
+  --gr-surface: 255 255 255;     /* superfícies (cards, tabelas) */
+  --gr-surface-elevated: 255 255 255;
+  --gr-line: 228 228 224;        /* #E4E4E0  bordas */
+  --gr-text: 27 27 25;           /* #1B1B19 */
+  --gr-text-muted: 90 90 85;     /* #5A5A55 */
+  --gr-disabled: 166 166 160;    /* #A6A6A0 */
+
+  --gr-success: 47 116 71;       /* #2F7447 */
+  --gr-warning: 166 113 27;      /* #A6711B */
+  --gr-danger: 166 59 49;        /* #A63B31 */
+  --gr-info: 50 93 138;          /* #325D8A */
+
+  /* Navegação lateral (tinta escura esverdeada) */
+  --gr-ink: 16 31 29;            /* #101F1D */
+  --gr-ink-soft: 28 48 45;       /* #1C302D */
+  --gr-ink-line: 39 61 58;       /* #273D3A */
+
+  /* Cor principal consumida pelo token `brand` — o site público sobrescreve com a
+     cor do restaurante (lib/publicBrand.ts). */
+  --brand-rgb: 14 94 87;
+  --brand-50: #EEF5F3;
+  --brand-100: #D3E7E2;
+  --brand-600: #0B4A44;
+  --brand-700: #083733;
 }
 
 html, body {
@@ -25,24 +55,30 @@ html, body {
 }
 
 body {
-  @apply bg-gray-50 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100;
-  font-family: 'Inter', system-ui, sans-serif;
+  @apply bg-surface-muted text-gray-900 antialiased;
+  font-family: 'Geist', 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'ss01', 'cv11';
 }
 
 @layer components {
+  /* Superfície padrão: borda fina, sem sombra. Sombra fica só pra o que flutua
+     (menus, modais, toasts). */
   .card {
-    @apply rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900;
+    @apply rounded-lg border border-line bg-white;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition
-      focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 text-sm font-medium
+      transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35
+      focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-primary {
     @apply btn bg-brand text-white hover:bg-brand-600;
   }
   .btn-secondary {
-    @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50
-      dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700;
+    @apply btn border border-gray-300 bg-white text-gray-800 hover:border-gray-400 hover:bg-gray-50;
+  }
+  .btn-ghost {
+    @apply btn text-gray-700 hover:bg-gray-100 hover:text-gray-900;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700;
@@ -50,16 +86,63 @@ body {
   .btn-success {
     @apply btn bg-green-600 text-white hover:bg-green-700;
   }
+  .btn-sm {
+    @apply h-8 px-2.5 text-[13px];
+  }
+  .btn-lg {
+    @apply h-11 px-5 text-[15px];
+  }
   .input {
     /* text-base (16px), não text-sm: abaixo de 16px o Safari do iPhone dá zoom
        automático ao focar o campo e não volta sozinho — mesmo ajuste do FIELD_INPUT
        em PublicOrder.tsx. */
-    @apply w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base outline-none
-      focus:border-brand focus:ring-2 focus:ring-brand/30
-      dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100;
+    @apply w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 outline-none
+      transition-colors placeholder:text-gray-400 hover:border-gray-400
+      focus:border-brand focus:ring-[3px] focus:ring-brand/15
+      disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500
+      aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-500/15
+      sm:text-sm;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300;
+    @apply mb-1.5 block text-[13px] font-medium text-gray-700;
+  }
+  .hint {
+    @apply mt-1 text-xs text-gray-500;
+  }
+
+  /* Tabelas: cabeçalho discreto, linhas de altura média, hover sutil. */
+  .table-pro {
+    @apply w-full border-collapse text-sm;
+  }
+  .table-pro thead th {
+    @apply h-9 border-b border-line bg-gray-50 px-3 text-left text-2xs font-medium uppercase tracking-[0.06em] text-gray-500;
+  }
+  .table-pro tbody td {
+    @apply h-11 border-b border-line/70 px-3 align-middle text-gray-800;
+  }
+  .table-pro tbody tr {
+    @apply transition-colors hover:bg-gray-50/70;
+  }
+  .table-pro tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* Selos de status: texto + ponto, sem fundo gritante. */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium leading-4;
+  }
+  .badge-neutral { @apply badge bg-gray-100 text-gray-700; }
+  .badge-success { @apply badge bg-green-50 text-green-700; }
+  .badge-warning { @apply badge bg-yellow-50 text-yellow-800; }
+  .badge-danger  { @apply badge bg-red-50 text-red-700; }
+  .badge-info    { @apply badge bg-blue-50 text-blue-700; }
+  .badge-brand   { @apply badge bg-brand-50 text-brand-700; }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .eyebrow {
+    @apply text-2xs font-medium uppercase tracking-[0.08em] text-gray-500;
   }
 }
 

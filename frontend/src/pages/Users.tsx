@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
 import api, { apiError } from '../lib/api';
-import { Card, Modal, PageHeader, Spinner } from '../components/ui';
+import { Modal, PageHeader, Spinner } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import type { Role, User } from '../types';
 
@@ -89,41 +89,36 @@ export default function Users() {
   return (
     <div>
       <PageHeader
-        title="Usuários"
-        action={<button className="btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Novo Usuário</button>}
+        title="Equipe"
+        subtitle={`${users.length} ${users.length === 1 ? "pessoa" : "pessoas"} com acesso ao sistema`}
+        action={<button className="btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Nova pessoa</button>}
       />
-      <Card className="!p-0">
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+        <table className="table-pro min-w-[620px]">
+          <thead>
             <tr>
-              <th className="p-3">Nome</th>
-              <th className="p-3">E-mail</th>
-              <th className="p-3">Perfil</th>
-              <th className="p-3 text-center">Ativo</th>
-              <th className="p-3"></th>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Perfil</th>
+              <th className="text-center">Ativo</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} className="border-b border-gray-50 dark:border-gray-800">
-                <td className="p-3 font-medium">{u.name}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{u.email}</td>
-                <td className="p-3">{ROLE_LABELS[u.role]}</td>
-                <td className="p-3 text-center">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      u.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-900 dark:text-gray-100'
-                    }`}
-                  >
-                    {u.active ? 'Ativo' : 'Inativo'}
-                  </span>
+              <tr key={u.id} >
+                <td className="font-medium">{u.name}</td>
+                <td className="text-gray-900">{u.email}</td>
+                <td>{ROLE_LABELS[u.role]}</td>
+                <td className="text-center">
+                  <span className={u.active ? 'badge-success' : 'badge-neutral'}>{u.active ? 'Ativo' : 'Inativo'}</span>
                 </td>
-                <td className="p-3">
-                  <div className="flex items-center justify-end gap-3">
+                <td>
+                  <div className="flex items-center justify-end gap-1">
                     {canManage(u) && (
                       <button
-                        className="text-gray-900 dark:text-gray-100 hover:text-brand"
+                        className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
                         title="Editar"
                         onClick={() => setEditing(u)}
                       >
@@ -133,14 +128,14 @@ export default function Users() {
                     {u.id !== me?.id && canManage(u) && (
                       <>
                         <button
-                          className="text-gray-900 dark:text-gray-100 hover:text-brand"
+                          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
                           title={u.active ? 'Desativar' : 'Ativar'}
                           onClick={() => handleToggle(u)}
                         >
                           <Power size={16} />
                         </button>
                         <button
-                          className="text-gray-900 dark:text-gray-100 hover:text-red-600"
+                          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-700"
                           title="Excluir da equipe"
                           onClick={() => handleRemove(u)}
                         >
@@ -155,37 +150,37 @@ export default function Users() {
           </tbody>
         </table>
         </div>
-      </Card>
+      </div>
 
-      <h2 className="mb-3 mt-8 text-lg font-semibold">Usuários excluídos</h2>
-      <Card className={deleted.length > 0 ? '!p-0' : undefined}>
+      <h2 className="mb-3 mt-8 text-[15px] font-semibold text-gray-900">Usuários excluídos</h2>
+      <div className={deleted.length > 0 ? 'overflow-hidden rounded-lg border border-line bg-white' : 'rounded-lg border border-line bg-white p-4'}>
         {deleted.length === 0 ? (
-          <p className="text-sm text-gray-900 dark:text-gray-100">
+          <p className="text-sm text-gray-600">
             Nenhum usuário excluído. Quem você excluir da equipe aparece aqui e pode voltar a qualquer momento.
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-sm">
-              <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+            <table className="table-pro min-w-[620px]">
+              <thead>
                 <tr>
-                  <th className="p-3">Nome</th>
-                  <th className="p-3">E-mail</th>
-                  <th className="p-3">Perfil</th>
-                  <th className="p-3">Excluído em</th>
-                  <th className="p-3"></th>
+                  <th>Nome</th>
+                  <th>E-mail</th>
+                  <th>Perfil</th>
+                  <th>Excluído em</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {deleted.map((u) => (
-                  <tr key={u.id} className="border-b border-gray-50 dark:border-gray-800">
-                    <td className="p-3 font-medium">{u.name}</td>
-                    <td className="p-3 text-gray-900 dark:text-gray-100">{u.email}</td>
-                    <td className="p-3">{ROLE_LABELS[u.role]}</td>
-                    <td className="p-3">{formatDate(u.deletedAt)}</td>
-                    <td className="p-3 text-right">
+                  <tr key={u.id} >
+                    <td className="font-medium">{u.name}</td>
+                    <td className="text-gray-900">{u.email}</td>
+                    <td>{ROLE_LABELS[u.role]}</td>
+                    <td>{formatDate(u.deletedAt)}</td>
+                    <td className="text-right">
                       {canManage(u) && (
                         <button
-                          className="btn-secondary"
+                          className="btn-secondary btn-sm"
                           disabled={restore.isPending}
                           onClick={() => restore.mutate(u.id)}
                         >
@@ -199,7 +194,7 @@ export default function Users() {
             </table>
           </div>
         )}
-      </Card>
+      </div>
 
       {creating && (
         <UserForm
@@ -286,7 +281,7 @@ function EditUserForm({
         <div>
           <label className="label">E-mail</label>
           <input className="input" value={user.email} disabled />
-          <p className="mt-1 text-xs text-gray-900 dark:text-gray-100">O e-mail de acesso não pode ser trocado.</p>
+          <p className="mt-1 text-xs text-gray-500">O e-mail de acesso não pode ser trocado.</p>
         </div>
         <div>
           <label className="label">Perfil</label>
@@ -299,13 +294,13 @@ function EditUserForm({
             {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </select>
           {!canChangeRole && (
-            <p className="mt-1 text-xs text-gray-900 dark:text-gray-100">Você não pode mudar o seu próprio perfil.</p>
+            <p className="mt-1 text-xs text-gray-500">Você não pode mudar o seu próprio perfil.</p>
           )}
         </div>
         <div>
           <label className="label">Nova senha</label>
           <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="mt-1 text-xs text-gray-900 dark:text-gray-100">Deixe em branco para manter a senha atual.</p>
+          <p className="mt-1 text-xs text-gray-500">Deixe em branco para manter a senha atual.</p>
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">

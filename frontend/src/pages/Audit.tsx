@@ -122,20 +122,20 @@ export default function Audit() {
 
   return (
     <div>
-      <PageHeader title="Auditoria" />
+      <PageHeader title="Auditoria" subtitle="Tudo que a equipe fez no sistema, por período, ação e pessoa" />
 
       <Card className="mb-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm">
-            <span className="mb-1 block text-gray-900 dark:text-gray-100">De</span>
+            <span className="label">De</span>
             <input type="date" className="input" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-900 dark:text-gray-100">Até</span>
+            <span className="label">Até</span>
             <input type="date" className="input" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-900 dark:text-gray-100">Ação</span>
+            <span className="label">Ação</span>
             <select className="input" value={action} onChange={(e) => setAction(e.target.value)}>
               <option value="">Todas</option>
               {Object.entries(ACTION_LABELS)
@@ -148,7 +148,7 @@ export default function Audit() {
             </select>
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-gray-900 dark:text-gray-100">Usuário</span>
+            <span className="label">Usuário</span>
             <select className="input" value={userId} onChange={(e) => setUserId(e.target.value)}>
               <option value="">Todos</option>
               {team.map((m) => (
@@ -173,40 +173,40 @@ export default function Audit() {
 function AuditTable({ rows, total }: { rows: AuditRow[]; total: number }) {
   return (
     <div>
-      <Card className="!p-0">
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+        <table className="table-pro min-w-[640px]">
+          <thead>
             <tr>
-              <th className="p-3">Data/Hora</th>
-              <th className="p-3">Usuário</th>
-              <th className="p-3">Ação</th>
-              <th className="p-3">Detalhes</th>
-              <th className="p-3">IP</th>
+              <th>Data/Hora</th>
+              <th>Usuário</th>
+              <th>Ação</th>
+              <th>Detalhes</th>
+              <th>IP</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td className="p-4 text-gray-900 dark:text-gray-100" colSpan={5}>
+                <td className="p-4 text-gray-900" colSpan={5}>
                   Nenhum registro nesse filtro.
                 </td>
               </tr>
             )}
             {rows.map((row) => (
-              <tr key={row.id} className="border-b border-gray-50 dark:border-gray-800">
-                <td className="p-3 text-gray-900 dark:text-gray-100">{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
-                <td className="p-3">{row.user?.name ?? '—'}</td>
-                <td className="p-3 font-medium">{ACTION_LABELS[row.action] ?? row.action}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{details(row)}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{row.ip ?? '—'}</td>
+              <tr key={row.id} >
+                <td className="text-gray-600">{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
+                <td>{row.user?.name ?? '—'}</td>
+                <td className="font-medium">{ACTION_LABELS[row.action] ?? row.action}</td>
+                <td className="text-gray-600">{details(row)}</td>
+                <td className="text-gray-600">{row.ip ?? '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
-      </Card>
-      <p className="mt-2 text-sm text-gray-900 dark:text-gray-100">
+      </div>
+      <p className="mt-2 text-sm text-gray-600">
         {total === 0
           ? 'Nenhum registro'
           : total > rows.length
