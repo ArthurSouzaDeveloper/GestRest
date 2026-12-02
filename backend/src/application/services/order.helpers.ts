@@ -65,6 +65,20 @@ export function assertCustomProductBase(
   }
 }
 
+/**
+ * Teto do desconto: nunca pode passar do subtotal dos itens ativos. Sem esse limite, um
+ * desconto maior que o subtotal gerava taxa de serviço negativa e total negativo, e o
+ * pedido fechava como pago sem ninguém receber nada — o `remaining` de computeTotals é
+ * travado em zero, então o caixa nem percebia. A folga de 0,001 é só arredondamento.
+ */
+export function assertDiscountWithinSubtotal(discount: number, subtotal: number): void {
+  if (discount > subtotal + 0.001) {
+    throw new AppError(
+      `Desconto maior que o valor dos itens (R$ ${subtotal.toFixed(2)}). Ajuste o valor.`,
+    );
+  }
+}
+
 /** Standard include used whenever we return a full order to clients. */
 export const orderInclude = {
   table: true,

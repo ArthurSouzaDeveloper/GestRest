@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AdditionalKind } from '@prisma/client';
 import {
   assertCustomProductBase,
+  assertDiscountWithinSubtotal,
   computeTotals,
   isValidCpf,
   itemDisplayName,
@@ -146,5 +147,35 @@ describe('itemDisplayName', () => {
 
   it('falls back to just the combo label when the product name has no base suffix', () => {
     expect(itemDisplayName('Suco Especial', 'Abacaxi + Morango')).toBe('Abacaxi + Morango');
+  });
+});
+
+describe('assertDiscountWithinSubtotal', () => {
+  it('aceita desconto menor que o subtotal', () => {
+    expect(() => assertDiscountWithinSubtotal(10, 40)).not.toThrow();
+  });
+
+  it('aceita desconto igual ao subtotal (cortesia do pedido inteiro)', () => {
+    expect(() => assertDiscountWithinSubtotal(40, 40)).not.toThrow();
+  });
+
+  it('aceita a folga de arredondamento', () => {
+    expect(() => assertDiscountWithinSubtotal(40.0005, 40)).not.toThrow();
+  });
+
+  it('recusa desconto maior que o subtotal, com o valor na mensagem', () => {
+    expect(() => assertDiscountWithinSubtotal(50, 40)).toThrowError(/R\$ 40,?\.?00/);
+  });
+
+  it('recusa qualquer desconto quando o pedido não tem itens ativos', () => {
+    expect(() => assertDiscountWithinSubtotal(5, 0)).toThrow();
+  });
+
+  it('antes da correção, um desconto acima do subtotal zerava o total do pedido', () => {
+    // Era isso que o limite evita: subtotal 40, desconto 50 -> total negativo e
+    // `remaining` travado em zero, ou seja, pedido fechado como pago sem receber nada.
+    const t = computeTotals(makeOrder({ discount: 50 as never }));
+    expect(t.total).toBeLessThan(0);
+    expect(t.remaining).toBe(0);
   });
 });

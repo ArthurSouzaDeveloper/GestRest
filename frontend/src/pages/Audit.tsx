@@ -10,6 +10,45 @@ interface AuditRow {
   ip?: string;
   createdAt: string;
   user?: { name: string; role: string };
+  metadata?: Record<string, unknown> | null;
+}
+
+/** Campos de pedido cujo "antes → depois" o log de edição guarda (ver order.service.ts#updateOrder). */
+const FIELD_LABELS: Record<string, string> = {
+  discount: 'desconto',
+  serviceRate: 'taxa de serviço',
+  notes: 'observação',
+};
+
+const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`;
+
+function fieldValue(field: string, value: unknown): string {
+  if (value === null || value === '') return '—';
+  if (field === 'discount') return brl(Number(value));
+  if (field === 'serviceRate') return `${Number(value)}%`;
+  return String(value);
+}
+
+/**
+ * Resumo legível do que a ação mudou. Uma edição de pedido sem isso aparecia só como
+ * "Pedido editado", sem dizer que um desconto foi aplicado nem de quanto ele foi.
+ */
+function details(row: AuditRow): string {
+  const meta = row.metadata;
+  if (!meta) return '—';
+  const parts: string[] = [];
+  if (typeof meta.orderNumber === 'number') parts.push(`Pedido #${meta.orderNumber}`);
+  const changes = meta.changes as Record<string, { from: unknown; to: unknown }> | undefined;
+  if (changes) {
+    for (const [field, change] of Object.entries(changes)) {
+      parts.push(
+        `${FIELD_LABELS[field] ?? field}: ${fieldValue(field, change.from)} → ${fieldValue(field, change.to)}`,
+      );
+    }
+  }
+  if (typeof meta.total === 'number') parts.push(`total ${brl(meta.total)}`);
+  if (Array.isArray(meta.methods) && meta.methods.length > 0) parts.push(meta.methods.join(', '));
+  return parts.length > 0 ? parts.join(' · ') : '—';
 }
 
 const ACTION_LABELS: Record<string, string> = {
@@ -47,7 +86,7 @@ export default function Audit() {
               <th className="p-3">Data/Hora</th>
               <th className="p-3">Usuário</th>
               <th className="p-3">Ação</th>
-              <th className="p-3">Entidade</th>
+              <th className="p-3">Detalhes</th>
               <th className="p-3">IP</th>
             </tr>
           </thead>
@@ -57,7 +96,7 @@ export default function Audit() {
                 <td className="p-3 text-gray-900 dark:text-gray-100">{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
                 <td className="p-3">{row.user?.name ?? '—'}</td>
                 <td className="p-3 font-medium">{ACTION_LABELS[row.action] ?? row.action}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{row.entity ?? '—'}</td>
+                <td className="p-3 text-gray-900 dark:text-gray-100">{details(row)}</td>
                 <td className="p-3 text-gray-900 dark:text-gray-100">{row.ip ?? '—'}</td>
               </tr>
             ))}
