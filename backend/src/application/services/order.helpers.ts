@@ -74,7 +74,7 @@ export function assertCustomProductBase(
 export function assertDiscountWithinSubtotal(discount: number, subtotal: number): void {
   if (discount > subtotal + 0.001) {
     throw new AppError(
-      `Desconto maior que o valor dos itens (R$ ${subtotal.toFixed(2)}). Ajuste o valor.`,
+      `Desconto maior que o valor dos itens (R$ ${subtotal.toFixed(2).replace('.', ',')}). Ajuste o valor.`,
     );
   }
 }
