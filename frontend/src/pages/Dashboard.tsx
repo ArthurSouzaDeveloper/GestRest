@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../lib/api';
-import { brl, minutesSince, time } from '../lib/format';
-import { EmptyState, PageHeader, Skeleton, orderStatusLabels, orderTypeLabels } from '../components/ui';
+import { brl, time } from '../lib/format';
+import { EmptyState, PageHeader, Skeleton, orderTypeLabels } from '../components/ui';
 import { useRealtime } from '../hooks/useRealtime';
 import { OnlineOrdersCard } from '../components/OnlineOrdersPauseControl';
 import type { DashboardSummary, Ingredient, Order, Product } from '../types';
@@ -74,14 +74,6 @@ function PanelLink({ to, children }: { to: string; children: React.ReactNode }) 
   );
 }
 
-const STATUS_BADGE: Record<string, string> = {
-  PENDING: 'badge-warning',
-  OPEN: 'badge-neutral',
-  IN_PRODUCTION: 'badge-info',
-  READY_FOR_PAYMENT: 'badge-success',
-  PAID: 'badge-neutral',
-  CANCELLED: 'badge-danger',
-};
 
 type Alert = { tone: 'danger' | 'warning' | 'neutral'; title: string; detail: string; to: string };
 
@@ -236,7 +228,7 @@ export default function Dashboard() {
         {/* Coluna principal */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
           <Panel title="Agora na operação" action={<PanelLink to="/cozinha">Abrir cozinha</PanelLink>} flush>
-            <div className="grid grid-cols-2 border-b border-line sm:grid-cols-4 sm:divide-x sm:divide-line">
+            <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x sm:divide-line">
               <OpStat label="Aguardando aceite" value={pending.length} tone={pending.length > 0 ? 'warning' : undefined} />
               <OpStat
                 label="Itens em produção"
@@ -249,52 +241,6 @@ export default function Dashboard() {
                 extra={data && tablesTotal > 0 ? <TablesBar t={data.tables} total={tablesTotal} /> : null}
               />
               <OpStat label="Preparo médio" value={data ? `${data.avgPrepMin} min` : null} hint={data ? `Itens concluídos · ${data.rankingDays} dias` : undefined} />
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="table-pro min-w-[640px]">
-                <thead>
-                  <tr>
-                    <th className="w-16">Pedido</th>
-                    <th>Canal</th>
-                    <th>Cliente / mesa</th>
-                    <th>Situação</th>
-                    <th className="text-right">Total</th>
-                    <th className="w-24 text-right">Há</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {active.slice(0, 8).map((o) => {
-                    const lateNow = isLate(o, now);
-                    return (
-                      <tr key={o.id}>
-                        <td className="num font-medium text-gray-900">#{o.number}</td>
-                        <td className="text-gray-600">{orderTypeLabels[o.orderType]}</td>
-                        <td className="max-w-[220px] truncate">{orderWho(o)}</td>
-                        <td>
-                          <span className={lateNow ? 'badge-danger' : STATUS_BADGE[o.status]}>
-                            {lateNow ? 'Atrasado' : orderStatusLabels[o.status]}
-                          </span>
-                        </td>
-                        <td className="num text-right">{brl(o.totals.total)}</td>
-                        <td className={clsx('num text-right', lateNow ? 'font-medium text-red-700' : 'text-gray-500')}>
-                          {minutesSince(o.openedAt)} min
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {orders.isSuccess && active.length === 0 && (
-                <EmptyState title="Nenhum pedido em andamento">Os pedidos do salão e do site aparecem aqui.</EmptyState>
-              )}
-              {orders.isLoading && (
-                <div className="space-y-3 p-4">
-                  {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="h-5 w-full" />
-                  ))}
-                </div>
-              )}
             </div>
           </Panel>
 
