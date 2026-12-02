@@ -12,6 +12,13 @@ function daysAgo(n: number): Date {
   return x;
 }
 
+/**
+ * Janela dos rankings e do tempo médio de produção. Antes não havia janela nenhuma: o
+ * "produtos mais vendidos" era o acumulado desde o primeiro dia do sistema, mostrado ao
+ * lado do faturamento de hoje — e é esse número que o dono usa pra decidir compra.
+ */
+const RANKING_DAYS = 30;
+
 async function revenueSince(tenantId: string, since: Date): Promise<number> {
   const rows = await prisma.payment.aggregate({
     _sum: { amount: true },
@@ -22,6 +29,16 @@ async function revenueSince(tenantId: string, since: Date): Promise<number> {
 
 export const dashboardService = {
   async summary(tenantId: string) {
+    const rankingSince = daysAgo(RANKING_DAYS);
+    // Pedido cancelado não conta em ranking nenhum: antes o filtro olhava só o status do
+    // ITEM, então um pedido inteiro cancelado continuava somando seus itens (que ficam
+    // WAITING/DONE) no "mais vendidos".
+    const activeOrderScope = {
+      restaurantId: tenantId,
+      status: { not: OrderStatus.CANCELLED },
+      createdAt: { gte: rankingSince },
+    };
+
     const [
       tables,
       waitingItems,
@@ -57,7 +74,9 @@ export const dashboardService = {
         where: {
           restaurantId: tenantId,
           status: OrderStatus.CANCELLED,
-          updatedAt: { gte: startOfDay() },
+          // closedAt (gravado no momento do cancelamento) e não updatedAt, que qualquer
+          // alteração posterior na linha empurrava pra frente, inflando o número do dia.
+          closedAt: { gte: startOfDay() },
         },
       }),
       revenueSince(tenantId, startOfDay()),
@@ -68,7 +87,7 @@ export const dashboardService = {
         _sum: { quantity: true },
         where: {
           status: { not: ProductionStatus.CANCELLED },
-          order: { restaurantId: tenantId },
+          order: activeOrderScope,
         },
         orderBy: { _sum: { quantity: 'desc' } },
         take: 5,
@@ -77,7 +96,12 @@ export const dashboardService = {
         by: ['waiterId'],
         _count: true,
         // Pedido online não tem garçom (waiterId null) — não entra no ranking.
-        where: { restaurantId: tenantId, status: OrderStatus.PAID, waiterId: { not: null } },
+        where: {
+          restaurantId: tenantId,
+          status: OrderStatus.PAID,
+          waiterId: { not: null },
+          createdAt: { gte: rankingSince },
+        },
         orderBy: { _count: { waiterId: 'desc' } },
         take: 5,
       }),
@@ -85,7 +109,8 @@ export const dashboardService = {
         where: {
           startedAt: { not: null },
           finishedAt: { not: null },
-          order: { restaurantId: tenantId },
+          status: { not: ProductionStatus.CANCELLED },
+          order: activeOrderScope,
         },
         select: { startedAt: true, finishedAt: true },
         take: 200,
@@ -129,6 +154,9 @@ export const dashboardService = {
         cancelledToday,
       },
       revenue: { daily: dailyRevenue, weekly: weeklyRevenue, monthly: monthlyRevenue },
+      // Janela dos rankings e do tempo médio, pra tela poder dizer de que período o número
+      // é em vez de deixar o dono achar que é do dia.
+      rankingDays: RANKING_DAYS,
       avgPrepMin: Math.round(avgPrepMin * 10) / 10,
       topProducts: topProducts.map((p) => ({
         name: products.find((x) => x.id === p.productId)?.name ?? '—',

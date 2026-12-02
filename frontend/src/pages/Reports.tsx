@@ -38,7 +38,7 @@ export default function Reports() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-medium">Produtos mais vendidos</h3>
+          <h3 className="mb-3 font-medium">Produtos mais vendidos ({data.rankingDays} dias)</h3>
           <table className="w-full text-sm">
             <tbody>
               {data.topProducts.map((p) => (
@@ -51,7 +51,7 @@ export default function Reports() {
           </table>
         </Card>
         <Card>
-          <h3 className="mb-3 font-medium">Garçons — pedidos fechados</h3>
+          <h3 className="mb-3 font-medium">Garçons — pedidos fechados ({data.rankingDays} dias)</h3>
           <table className="w-full text-sm">
             <tbody>
               {data.topWaiters.map((w) => (
