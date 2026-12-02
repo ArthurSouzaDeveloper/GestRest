@@ -10,6 +10,7 @@ import {
   customerRouter,
   dashboardRouter,
   publicRouter,
+  reportsRouter,
   superadminRouter,
   userRouter,
 } from './misc.routes';
@@ -29,6 +30,7 @@ api.use('/production', productionRoutes);
 api.use('/dashboard', dashboardRouter);
 api.use('/users', userRouter);
 api.use('/customers', customerRouter);
+api.use('/reports', reportsRouter);
 api.use('/audit', auditRouter);
 
 export default api;
