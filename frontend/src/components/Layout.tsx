@@ -201,14 +201,14 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <nav className={clsx('flex-1 overflow-y-auto pb-4', narrow ? 'px-2' : 'px-3')} aria-label="Menu principal">
+        <nav className={clsx('flex-1 overflow-y-auto pb-2', narrow ? 'px-2' : 'px-3')} aria-label="Menu principal">
           {groups.map((g, gi) => (
-            <div key={g.label ?? gi} className={gi > 0 ? 'mt-5' : 'mt-1'}>
+            <div key={g.label ?? gi} className={gi > 0 ? 'mt-3.5' : 'mt-1'}>
               {g.label &&
                 (narrow ? (
                   <div className="mx-auto mb-2 h-px w-6 bg-ink-line" />
                 ) : (
-                  <div className="mb-1.5 px-2.5 text-2xs font-medium uppercase tracking-[0.1em] text-[#7884A3]">
+                  <div className="mb-1 px-2.5 text-2xs font-medium uppercase tracking-[0.1em] text-[#7884A3]">
                     {g.label}
                   </div>
                 ))}
@@ -223,10 +223,10 @@ export function Layout({ children }: { children: ReactNode }) {
                       title={narrow ? item.label : undefined}
                       className={({ isActive }) =>
                         clsx(
-                          'relative flex h-9 items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors',
+                          'relative flex h-[34px] items-center gap-3 rounded-md text-[13.5px] font-medium transition-colors',
                           narrow ? 'justify-center' : 'px-2.5',
                           isActive
-                            ? 'bg-[#223160] text-white before:absolute before:-left-3 before:top-2 before:h-5 before:w-[3px] before:rounded-r before:bg-[#7FA6F0]'
+                            ? 'bg-[#223160] text-white before:absolute before:-left-3 before:top-[7px] before:h-5 before:w-[3px] before:rounded-r before:bg-[#7FA6F0]'
                             : 'text-[#B2BCD4] hover:bg-ink-soft hover:text-white',
                         )
                       }
