@@ -354,13 +354,13 @@ export function OrderComposer({
         <div className="relative mb-3">
           <Search
             size={17}
-            className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${isPublic ? 'text-[#6B4A78]' : 'text-gray-900 dark:text-gray-100'}`}
+            className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${isPublic ? 'text-[#6B4A78]' : 'text-gray-900'}`}
           />
           <input
             className={
               isPublic
                 ? 'w-full rounded-full border-0 bg-white py-3.5 pl-11 pr-9 text-[15px] text-[#1E1024] outline-none transition placeholder:text-[#6B4A78]'
-                : 'w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-9 text-[16px] text-gray-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100'
+                : 'w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-9 text-[16px] text-gray-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20'
             }
             placeholder="Pesquisar produto..."
             value={search}
@@ -368,7 +368,7 @@ export function OrderComposer({
           />
           {search && (
             <button
-              className={`absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 ${isPublic ? 'text-[#6B4A78] hover:text-brand' : 'text-gray-900 dark:text-gray-100 hover:text-black'}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 ${isPublic ? 'text-[#6B4A78] hover:text-brand' : 'text-gray-900 hover:text-black'}`}
               onClick={() => setSearch('')}
               title="Limpar"
             >
@@ -391,8 +391,8 @@ export function OrderComposer({
                     key={group}
                     className={
                       isPublic
-                        ? `flex min-h-12 items-center justify-center gap-1.5 rounded-full px-2 text-center text-[13.5px] font-bold leading-tight transition ${active ? 'bg-brand text-white shadow-sm' : 'bg-white text-[#6B4A78]'}`
-                        : `flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-center text-[14px] font-bold leading-tight transition ${active ? 'border-transparent bg-brand text-white shadow-sm' : 'border-gray-300 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'}`
+                        ? `flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-center text-[13.5px] font-semibold leading-tight transition-colors ${active ? 'border-transparent bg-brand text-white' : 'border-[#1E1024]/8 bg-white text-[#6B4A78]'}`
+                        : `flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-center text-[14px] font-bold leading-tight transition ${active ? 'border-transparent bg-brand text-white shadow-sm' : 'border-gray-300 bg-gray-50 text-gray-900'}`
                     }
                     onClick={() => setTopGroup(group)}
                   >
@@ -415,8 +415,8 @@ export function OrderComposer({
                     key={chip.key}
                     className={
                       isPublic
-                        ? `h-10 shrink-0 whitespace-nowrap rounded-full px-4 text-[13.5px] font-bold transition ${activeCat === chip.key ? 'bg-brand text-white' : 'bg-white text-[#6B4A78]'}`
-                        : `h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold transition ${activeCat === chip.key ? 'border-transparent bg-brand text-white' : 'border-gray-300 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'}`
+                        ? `h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13.5px] font-medium transition-colors ${activeCat === chip.key ? 'border-transparent bg-brand text-white' : 'border-[#1E1024]/10 bg-white text-[#6B4A78]'}`
+                        : `h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold transition ${activeCat === chip.key ? 'border-transparent bg-brand text-white' : 'border-gray-300 bg-gray-50 text-gray-900'}`
                     }
                     onClick={() => setActiveCat(chip.key)}
                   >
@@ -436,7 +436,7 @@ export function OrderComposer({
             <JuiceBuilder products={filtered} categoryId={activeCat} onAdd={addFromBuilder} basePath={basePath} variant={variant} />
           </div>
         ) : filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-900 dark:text-gray-100">
+          <p className="py-8 text-center text-sm text-gray-600">
             {searching
               ? `Nenhum produto encontrado para "${search}".`
               : activeCat === 'all'
@@ -452,7 +452,7 @@ export function OrderComposer({
                   <div
                     key={p.id}
                     onClick={() => addSimple(p)}
-                    className="flex cursor-pointer items-center gap-3.5 rounded-3xl bg-white p-4 transition active:scale-[0.99]"
+                    className="flex cursor-pointer items-center gap-3.5 rounded-xl border border-[#1E1024]/8 bg-white p-3.5 transition-colors hover:border-brand/30 active:bg-brand-50/60"
                   >
                     <div className="min-w-0 flex-1">
                       {(searching || activeCat === 'all') && (
@@ -467,14 +467,14 @@ export function OrderComposer({
                           <Star size={9} className="fill-amber-500 text-amber-500" /> Novidade
                         </span>
                       )}
-                      <div className="text-[16px] font-bold leading-tight text-[#1E1024]">{p.name}</div>
+                      <div className="text-[15.5px] font-semibold leading-snug text-[#1E1024]">{p.name}</div>
                       {p.description && (
                         <div className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-[#6B4A78]">{p.description}</div>
                       )}
                       {p.missingIngredients && p.missingIngredients.length > 0 && (
                         <div className="mt-0.5 text-xs font-semibold text-red-600">Sem {p.missingIngredients.join(', ').toLowerCase()} hoje</div>
                       )}
-                      <div className="mt-1.5 text-[15px] font-extrabold text-[#1E1024]">
+                      <div className="mt-1.5 text-[15px] font-semibold text-[#1E1024]">
                         {p.isCustom ? 'Preço pela montagem' : brl(p.price)}
                       </div>
                     </div>
@@ -491,9 +491,10 @@ export function OrderComposer({
                       {qty === 0 ? (
                         <button
                           onClick={() => addSimple(p)}
-                          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1E1024] text-2xl font-semibold leading-none text-white"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-brand/25 bg-brand-50 text-brand transition-colors hover:bg-brand hover:text-white"
+                          title="Adicionar"
                         >
-                          +
+                          <Plus size={17} strokeWidth={2.4} />
                         </button>
                       ) : (
                         <div className="flex items-center gap-1.5 rounded-full bg-brand-50 p-1">
@@ -503,7 +504,7 @@ export function OrderComposer({
                           >
                             <Minus size={13} />
                           </button>
-                          <span className="min-w-[18px] text-center text-sm font-extrabold text-[#1E1024]">{qty}</span>
+                          <span className="min-w-[18px] text-center text-sm font-bold text-[#1E1024]">{qty}</span>
                           <button
                             onClick={() => addSimple(p)}
                             className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white"
@@ -520,7 +521,7 @@ export function OrderComposer({
                 <div
                   key={p.id}
                   onClick={() => addSimple(p)}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-3.5 py-3.5 transition hover:border-brand hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/50"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-3.5 py-3.5 transition hover:border-brand hover:bg-gray-50"
                 >
                   <div className="min-w-0 flex-1">
                     {/* Fora da busca, o rótulo de categoria só é necessário na aba "Todos"
@@ -530,7 +531,7 @@ export function OrderComposer({
                         pastel e na mini pizza) ficavam indistinguíveis em "Todos", e dava pra
                         adicionar o item errado sem perceber. */}
                     {(searching || activeCat === 'all') && (
-                      <span className="mb-0.5 block w-fit rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-900 dark:text-gray-100 dark:bg-gray-800">
+                      <span className="mb-0.5 block w-fit rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-900">
                         {productBadgeLabel(p)}
                       </span>
                     )}
@@ -539,9 +540,9 @@ export function OrderComposer({
                         <Star size={9} className="fill-amber-500 text-amber-500" /> Novidade
                       </span>
                     )}
-                    <div className="text-[15px] font-semibold leading-tight text-gray-900 dark:text-gray-50">{p.name}</div>
+                    <div className="text-[15px] font-semibold leading-tight text-gray-900">{p.name}</div>
                     {p.description && (
-                      <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-gray-900 dark:text-gray-100">{p.description}</div>
+                      <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-gray-900">{p.description}</div>
                     )}
                     {p.missingIngredients && p.missingIngredients.length > 0 && (
                         <div className="mt-0.5 text-xs font-semibold text-red-600">Sem {p.missingIngredients.join(', ').toLowerCase()} hoje</div>
@@ -554,7 +555,7 @@ export function OrderComposer({
                     {qty > 0 && (
                       <button
                         onClick={() => setConfiguring({ product: p, index: draft.findIndex((d) => d.product.id === p.id) })}
-                        className="-m-1.5 p-1.5 text-gray-900 dark:text-gray-100 hover:text-brand"
+                        className="-m-1.5 p-1.5 text-gray-900 hover:text-brand"
                         title="Personalizar"
                       >
                         <Pencil size={18} />
@@ -597,7 +598,7 @@ export function OrderComposer({
           este painel nunca aparece: a página já tem seu próprio carrinho (CartStep/CartBar). */}
       {!isPublic && draft.length > 0 && (
       <div>
-        <h4 className="mb-2 text-sm font-medium text-gray-900 dark:text-gray-300">Itens do pedido</h4>
+        <h4 className="mb-2 text-sm font-medium text-gray-900">Itens do pedido</h4>
         <div className="space-y-2">
           {draft.map((item, i) => (
             <div key={i} className="card p-3">
@@ -605,14 +606,14 @@ export function OrderComposer({
                 <div className="min-w-0">
                   <div className="text-sm font-medium">{draftItemLabel(item)}</div>
                   {item.comboProductIds && item.comboProductIds.length > 1 && (
-                    <div className="text-xs text-gray-900 dark:text-gray-100">
+                    <div className="text-xs text-gray-500">
                       + {brl(EXTRA_FRUIT_PRICE * (item.comboProductIds.length - 1))} fruta extra
                     </div>
                   )}
                   {/* "Monte o Seu" já mostra os ingredientes no nome acima (draftItemLabel)
                       — repetir "+N adicional(is)" aqui seria redundante. */}
                   {!item.product.isCustom && item.additionalIds.length > 0 && (
-                    <div className="text-xs text-gray-900 dark:text-gray-100">+ {item.additionalIds.length} adicional(is)</div>
+                    <div className="text-xs text-gray-500">+ {item.additionalIds.length} adicional(is)</div>
                   )}
                   <div className="text-xs font-semibold text-brand">{brl(draftItemUnitPrice(item) * item.quantity)}</div>
                 </div>
@@ -641,7 +642,7 @@ export function OrderComposer({
                   </button>
                 </div>
               </div>
-              {item.notes && <div className="mt-1 text-xs italic text-gray-900 dark:text-gray-100">“{item.notes}”</div>}
+              {item.notes && <div className="mt-1 text-xs italic text-gray-900">“{item.notes}”</div>}
             </div>
           ))}
         </div>
@@ -773,13 +774,13 @@ function ItemConfigModal({
                   <button
                     key={b.id}
                     onClick={() => pickBase(b.id)}
-                    className="flex w-full items-center justify-between rounded-xl border border-gray-200 px-3.5 py-3 text-left dark:border-gray-700"
+                    className="flex w-full items-center justify-between rounded-xl border border-gray-200 px-3.5 py-3 text-left"
                   >
-                    <span className="text-[14px] font-medium text-gray-900 dark:text-gray-100">{b.name}</span>
+                    <span className="text-[14px] font-medium text-gray-900">{b.name}</span>
                     <span className="flex items-center gap-3">
-                      <span className="text-xs text-gray-900 dark:text-gray-100">{brl(b.price)}</span>
+                      <span className="text-xs text-gray-500">{brl(b.price)}</span>
                       <span
-                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${on ? 'border-brand bg-brand' : 'border-gray-300 dark:border-gray-600'}`}
+                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${on ? 'border-brand bg-brand' : 'border-gray-300'}`}
                       >
                         {on && <Check size={12} strokeWidth={3.5} className="text-white" />}
                       </span>
@@ -802,7 +803,7 @@ function ItemConfigModal({
               className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left text-[13.5px] font-semibold transition ${
                 showAddons
                   ? 'border-brand text-brand'
-                  : 'border-gray-200 text-gray-900 hover:border-brand hover:text-brand dark:border-gray-700 dark:text-gray-300'
+                  : 'border-gray-200 text-gray-900 hover:border-brand hover:text-brand'
               }`}
             >
               {showAddons ? 'Adicionais' : 'Adicionais (opcional)'}
@@ -811,8 +812,8 @@ function ItemConfigModal({
             {showAddons && (
               <div className="mt-2">
                 {groupAddons(addons).map(({ group, items }, idx) => (
-                  <div key={group} className={idx > 0 ? 'mt-3 border-t border-gray-200 pt-3 dark:border-gray-800' : ''}>
-                    <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">{group}</div>
+                  <div key={group} className={idx > 0 ? 'mt-3 border-t border-gray-200 pt-3' : ''}>
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900">{group}</div>
                     <div className="space-y-2">
                       {items.map((a) => {
                         const on = selected.includes(a.id);
@@ -820,13 +821,13 @@ function ItemConfigModal({
                           <button
                             key={a.id}
                             onClick={() => setSelected(on ? selected.filter((x) => x !== a.id) : [...selected, a.id])}
-                            className="flex w-full items-center justify-between rounded-xl border border-gray-200 px-3.5 py-3 text-left dark:border-gray-700"
+                            className="flex w-full items-center justify-between rounded-xl border border-gray-200 px-3.5 py-3 text-left"
                           >
-                            <span className="text-[14px] font-medium text-gray-900 dark:text-gray-100">{a.name}</span>
+                            <span className="text-[14px] font-medium text-gray-900">{a.name}</span>
                             <span className="flex items-center gap-3">
-                              <span className="text-xs text-gray-900 dark:text-gray-100">+{brl(a.price)}</span>
+                              <span className="text-xs text-gray-500">+{brl(a.price)}</span>
                               <span
-                                className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border ${on ? 'border-brand bg-brand' : 'border-gray-300 dark:border-gray-600'}`}
+                                className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border ${on ? 'border-brand bg-brand' : 'border-gray-300'}`}
                               >
                                 {on && <Check size={12} strokeWidth={3.5} className="text-white" />}
                               </span>

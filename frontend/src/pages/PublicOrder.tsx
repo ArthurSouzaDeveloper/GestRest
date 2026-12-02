@@ -45,7 +45,7 @@ function formatClock(iso: string): string {
 function StoreClosedNote({ show, message }: { show: boolean; message?: string }) {
   if (!show) return null;
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-[#1E1024] px-4 py-3 text-sm font-bold text-white">
+    <div className="flex items-center gap-2 rounded-xl bg-[#1E1024] px-3.5 py-2.5 text-[13.5px] font-medium text-white">
       <Clock size={14} className="shrink-0" />
       <span>{message ?? ORDERS_CLOSED_MESSAGE}</span>
     </div>
@@ -57,7 +57,7 @@ function StoreClosedNote({ show, message }: { show: boolean; message?: string })
 function DeliveryClosedNote({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-[#1E1024] px-4 py-3 text-sm font-bold text-white">
+    <div className="flex items-center gap-2 rounded-xl bg-[#1E1024] px-3.5 py-2.5 text-[13.5px] font-medium text-white">
       <Store size={14} className="shrink-0" />
       <span>{DELIVERY_CLOSED_MESSAGE}</span>
     </div>
@@ -67,8 +67,8 @@ function DeliveryClosedNote({ show }: { show: boolean }) {
 function EtaNote({ eta }: { eta?: EtaEstimate }) {
   if (!eta) return null;
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-[#F29A1F] px-4 py-3 text-sm font-bold text-[#1E1024]">
-      <Clock size={14} className="shrink-0" />
+    <div className="flex items-center gap-2 rounded-xl border border-[#1E1024]/8 bg-white px-3.5 py-2.5 text-[13.5px] font-medium text-[#1E1024]">
+      <Clock size={14} className="shrink-0 text-brand" />
       <span>
         Previsão agora: até {eta.minutes} min
         {eta.mode === 'AUTO' && eta.activeOrders > 5 ? ' — cozinha com fluxo alto no momento' : ''}
@@ -85,11 +85,11 @@ const FIELD_LABEL = 'mb-1 block text-[13px] font-bold text-[#1E1024]';
 // assim que o campo ganha foco (pra deixar o texto legível) e não volta sozinho — é
 // esse zoom "grudado" que fazia o site parecer instável no celular.
 const FIELD_INPUT =
-  'w-full rounded-2xl border-2 border-brand-100 bg-white px-4 py-3 text-[16px] text-[#1E1024] outline-none transition focus:border-brand';
+  'w-full rounded-xl border border-[#1E1024]/12 bg-white px-4 py-3 text-[16px] text-[#1E1024] outline-none transition placeholder:text-[#1E1024]/35 focus:border-brand focus:ring-[3px] focus:ring-brand/15';
 const PRIMARY_CTA =
-  'block w-full rounded-full bg-brand px-6 py-4 text-center text-[17px] font-extrabold text-white shadow-[0_6px_0_var(--brand-700,#5e0f78)] transition active:translate-y-[3px] active:shadow-[0_3px_0_var(--brand-700,#5e0f78)] disabled:cursor-not-allowed disabled:opacity-50';
-const STEP_TITLE = 'mb-[18px] font-display text-[26px] font-extrabold tracking-tight text-[#1E1024]';
-const CARD = 'rounded-3xl bg-white';
+  'block w-full rounded-xl bg-brand px-6 py-3.5 text-center text-[16px] font-semibold text-white transition hover:bg-brand-600 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45';
+const STEP_TITLE = 'mb-5 font-display text-[25px] font-bold leading-tight tracking-[-0.015em] text-[#1E1024]';
+const CARD = 'rounded-2xl border border-[#1E1024]/8 bg-white';
 
 /** Barra fixa no rodapé (Cardápio/Carrinho/Revisão) — igual ao .cart-bar do preview. */
 function CartBar({
@@ -104,9 +104,9 @@ function CartBar({
   disabled?: boolean;
 }) {
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-brand-50 via-brand-50 to-transparent p-4 pt-6">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-brand-50 via-brand-50/95 to-transparent p-4 pt-8">
       <button
-        className="mx-auto flex w-full max-w-3xl items-center justify-between rounded-full bg-brand px-6 py-4 text-[16px] font-extrabold text-white shadow-[0_6px_0_var(--brand-700,#5e0f78)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mx-auto flex w-full max-w-3xl items-center justify-between rounded-xl bg-brand px-5 py-3.5 text-[15px] font-semibold text-white shadow-pop transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
         onClick={onClick}
         disabled={disabled}
       >
@@ -148,7 +148,7 @@ function DesktopSummaryCard({
 }) {
   return (
     <div className={`${CARD} p-6`}>
-      <h2 className="font-display text-[20px] font-extrabold text-[#1E1024]">Seu pedido</h2>
+      <h2 className="font-display text-[20px] font-bold text-[#1E1024]">Seu pedido</h2>
       {draft.length === 0 ? (
         <p className="mt-3 text-[13px] text-[#6B4A78]">Seu carrinho está vazio.</p>
       ) : (
@@ -181,7 +181,7 @@ function DesktopSummaryCard({
           </div>
         )}
       </div>
-      <div className="mt-2 flex justify-between border-t-2 border-[#1E1024]/10 pt-3 text-[18px] font-extrabold text-[#1E1024]">
+      <div className="mt-2 flex justify-between border-t-2 border-[#1E1024]/10 pt-3 text-[18px] font-bold text-[#1E1024]">
         <span>Total</span>
         <span>{brl(total)}</span>
       </div>
@@ -601,7 +601,7 @@ export default function PublicOrder() {
 
   if (restaurantNotFound || !restaurant) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4 text-center dark:bg-gray-950">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4 text-center">
         <div className="card max-w-sm p-8">
           <h1 className="text-xl font-semibold">Restaurante não encontrado</h1>
           <p className="mt-1 text-sm text-gray-500">Verifique o link enviado pelo restaurante.</p>
@@ -612,7 +612,7 @@ export default function PublicOrder() {
 
   if (!restaurant.active) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4 text-center dark:bg-gray-950">
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4 text-center">
         <div className="card max-w-sm p-8">
           <h1 className="text-xl font-semibold">{restaurant.name}</h1>
           <p className="mt-2 text-sm text-red-600">
@@ -936,10 +936,14 @@ function PublicHeader({
   return (
     <div className="sticky top-0 z-10 bg-brand-50/95 backdrop-blur">
       <div className={`mx-auto flex items-center gap-3.5 px-4 py-4 ${wide ? 'max-w-3xl lg:max-w-6xl' : 'max-w-md'}`}>
-        <button onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1E1024]" title="Voltar">
-          <ChevronLeft size={22} strokeWidth={2.3} />
+        <button
+          onClick={onBack}
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1E1024]/10 bg-white text-[#1E1024] transition-colors hover:bg-[#1E1024]/[0.04]"
+          title="Voltar"
+        >
+          <ChevronLeft size={20} strokeWidth={2.2} />
         </button>
-        <span className="font-display text-[26px] font-extrabold tracking-tight text-[#1E1024]">{title}</span>
+        <span className="font-display text-[24px] font-bold tracking-[-0.015em] text-[#1E1024]">{title}</span>
       </div>
     </div>
   );
@@ -988,7 +992,7 @@ function IntroStep({
   });
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-brand-50 dark:bg-brand-50 lg:justify-center lg:py-10">
+    <div className="flex min-h-screen flex-col items-center bg-brand-50 lg:justify-center lg:py-10">
       <div className="w-full max-w-md lg:flex lg:max-w-5xl lg:items-center lg:gap-16 lg:px-8">
         {/* Topo do card: a logo do restaurante (subida pela tela de Identidade Visual, ver
             branding.service.ts), centralizada num fundo levemente tingido da cor da marca.
@@ -996,13 +1000,13 @@ function IntroStep({
             antes — pensado pra virar uma foto de verdade do balcão quando existir esse campo.
             Em telas largas (lg:) vira o painel decorativo da esquerda, ao lado do conteúdo. */}
         {logoUrl ? (
-          <div className="relative flex h-[300px] w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-b-[44px] bg-brand-100 lg:h-[560px] lg:flex-1 lg:rounded-[44px]">
+          <div className="relative flex h-[300px] w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-b-[28px] bg-brand-100 lg:h-[560px] lg:flex-1 lg:rounded-[28px]">
             <div className="absolute -right-12 -top-10 h-44 w-44 rounded-full bg-[#F29A1F] lg:-right-20 lg:-top-20 lg:h-80 lg:w-80" />
             <div className="absolute -bottom-14 -left-14 hidden h-60 w-60 rounded-full bg-brand opacity-[0.16] lg:block" />
             <img
               src={logoUrl}
               alt={restaurantName}
-              className="relative h-40 w-40 rounded-full object-cover shadow-[0_10px_0_var(--brand-700,#5e0f78)] lg:h-64 lg:w-64 lg:shadow-[0_14px_0_var(--brand-700,#5e0f78)]"
+              className="relative h-40 w-40 rounded-full object-cover shadow-sm lg:h-64 lg:w-64 lg:shadow-sm"
             />
             <div className="absolute bottom-9 left-0 right-0 hidden text-center text-[13px] font-bold uppercase tracking-[0.08em] text-brand lg:block">
               Pastelaria &amp; Sucaria
@@ -1010,7 +1014,7 @@ function IntroStep({
           </div>
         ) : (
           <div
-            className="flex h-40 w-full items-center justify-center text-center text-[10.5px] font-bold uppercase tracking-wide text-gray-400 lg:h-[560px] lg:flex-1 lg:rounded-[44px]"
+            className="flex h-40 w-full items-center justify-center text-center text-[10.5px] font-bold uppercase tracking-wide text-gray-400 lg:h-[560px] lg:flex-1 lg:rounded-[28px]"
             style={{
               backgroundColor: '#E7E5E4',
               backgroundImage:
@@ -1023,14 +1027,14 @@ function IntroStep({
 
         <div className="px-6 pt-6 lg:w-[460px] lg:shrink-0 lg:px-0 lg:pt-0">
           <h6 className="text-center text-[12px] font-bold uppercase tracking-[0.08em] text-brand lg:text-left">Pastelaria &amp; Sucaria</h6>
-          <h1 className="mt-0.5 text-center font-display text-[38px] font-extrabold leading-none tracking-tight text-[#1E1024] lg:text-left lg:text-[58px]">{restaurantName}</h1>
+          <h1 className="mt-0.5 text-center font-display text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-[#1E1024] lg:text-left lg:text-[54px]">{restaurantName}</h1>
 
           <div className="mt-6">
             <h6 className="mb-2 text-[15px] font-bold text-[#1E1024]">Como você quer receber?</h6>
-            <div className="flex gap-1.5 rounded-full bg-white p-1.5">
+            <div className="flex gap-1 rounded-xl border border-[#1E1024]/8 bg-white p-1">
               <button
-                className={`flex-1 rounded-full py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:text-[#1E1024]/30 ${
-                  kind === 'DELIVERY' ? 'bg-brand text-white' : 'text-[#1E1024]'
+                className={`flex-1 rounded-lg py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-[#1E1024]/30 ${
+                  kind === 'DELIVERY' ? 'bg-brand text-white' : 'text-[#1E1024]/70 hover:text-[#1E1024]'
                 }`}
                 disabled={deliveryClosed}
                 onClick={() => setKind('DELIVERY')}
@@ -1038,8 +1042,8 @@ function IntroStep({
                 Entrega
               </button>
               <button
-                className={`flex-1 rounded-full py-3 text-[15px] font-bold transition ${
-                  kind === 'PICKUP' ? 'bg-brand text-white' : 'text-[#1E1024]'
+                className={`flex-1 rounded-lg py-2.5 text-[15px] font-semibold transition-colors ${
+                  kind === 'PICKUP' ? 'bg-brand text-white' : 'text-[#1E1024]/70 hover:text-[#1E1024]'
                 }`}
                 onClick={() => setKind('PICKUP')}
               >
@@ -1058,7 +1062,7 @@ function IntroStep({
               {orderingClosed ? (closedMessage ? 'Pedidos pausados' : reopenLabel()) : 'Começar pedido'}
             </button>
             <button
-              className="mt-4 w-full text-center text-[14px] font-bold text-[#1E1024] underline underline-offset-2"
+              className="mt-3.5 w-full rounded-xl border border-[#1E1024]/12 py-3 text-center text-[15px] font-semibold text-[#1E1024] transition-colors hover:bg-[#1E1024]/[0.03]"
               onClick={() => (menuPhotoUrls.length > 0 ? setShowMenuPhotos(true) : onPick('MENU'))}
             >
               Ver cardápio
@@ -1070,11 +1074,11 @@ function IntroStep({
       {showMenuPhotos && (
         <div className="fixed inset-0 z-[70] flex flex-col bg-black/70 p-4" onClick={() => setShowMenuPhotos(false)}>
           <div
-            className="mx-auto flex w-full max-w-lg flex-1 flex-col overflow-hidden rounded-[28px] bg-white"
+            className="mx-auto flex w-full max-w-lg flex-1 flex-col overflow-hidden rounded-2xl bg-white"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#1E1024]/10 px-5 py-4">
-              <h2 className="text-[16px] font-extrabold text-[#1E1024]">Cardápio</h2>
+              <h2 className="text-[16px] font-bold text-[#1E1024]">Cardápio</h2>
               <button
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1E1024]/5 text-[#1E1024]"
                 onClick={() => setShowMenuPhotos(false)}
@@ -1646,7 +1650,7 @@ function CartStep({
                     <div className="mt-0.5 text-[10.5px] text-[#6B4A78]">+ {item.additionalIds.length} adicional(is)</div>
                   )}
                 </div>
-                <span className="shrink-0 text-[13.5px] font-extrabold tabular-nums text-[#1E1024]">
+                <span className="shrink-0 text-[13.5px] font-bold tabular-nums text-[#1E1024]">
                   {brl(draftItemUnitPrice(item) * item.quantity)}
                 </span>
               </div>
@@ -1662,7 +1666,7 @@ function CartStep({
                 >
                   <Minus size={13} />
                 </button>
-                <span className="min-w-[16px] text-center text-[13px] font-extrabold text-[#1E1024]">{item.quantity}</span>
+                <span className="min-w-[16px] text-center text-[13px] font-bold text-[#1E1024]">{item.quantity}</span>
                 <button
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white"
                   onClick={() => {
@@ -1698,7 +1702,7 @@ function CartStep({
             <span>{brl(deliveryFee)}</span>
           </div>
         )}
-        <div className="mt-1.5 flex justify-between border-t-2 border-[#1E1024]/[0.1] pt-2.5 text-[15.5px] font-extrabold text-[#1E1024]">
+        <div className="mt-1.5 flex justify-between border-t-2 border-[#1E1024]/[0.1] pt-2.5 text-[15.5px] font-bold text-[#1E1024]">
           <span>Total</span>
           <span>{brl(total)}</span>
         </div>
@@ -1817,7 +1821,7 @@ function PaymentStep({
 
       <div className="flex items-baseline justify-between pt-1">
         <span className="text-[15px] text-[#1E1024]">Total do pedido</span>
-        <span className="font-display text-[26px] font-extrabold text-[#1E1024]">{brl(total)}</span>
+        <span className="font-display text-[26px] font-bold text-[#1E1024]">{brl(total)}</span>
       </div>
 
       {/* Em telas largas (lg:) o botão equivalente mora no resumo lateral fixo
@@ -1883,7 +1887,7 @@ function ReviewStep({
       <EtaNote eta={eta} />
 
       <div className={`${CARD} p-3.5`}>
-        <h3 className="mb-2 text-[10.5px] font-extrabold uppercase tracking-wide text-brand">
+        <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-brand">
           {orderKind === 'DELIVERY' ? 'Entrega' : 'Retirada'}
         </h3>
         <div className="text-[12.5px] leading-[1.55] text-[#1E1024]">{customerName} · {customerPhone}</div>
@@ -1902,7 +1906,7 @@ function ReviewStep({
       </div>
 
       <div className={`${CARD} p-3.5`}>
-        <h3 className="mb-2 text-[10.5px] font-extrabold uppercase tracking-wide text-brand">Itens</h3>
+        <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-brand">Itens</h3>
         {draft.map((item, i) => (
           <div key={i} className="text-[12.5px] leading-[1.55] text-[#1E1024]">
             {item.quantity}× {draftItemLabel(item)} — {brl(draftItemUnitPrice(item) * item.quantity)}
@@ -1911,7 +1915,7 @@ function ReviewStep({
       </div>
 
       <div className={`${CARD} p-3.5`}>
-        <h3 className="mb-2 text-[10.5px] font-extrabold uppercase tracking-wide text-brand">Pagamento</h3>
+        <h3 className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-brand">Pagamento</h3>
         <div className="text-[12.5px] leading-[1.55] text-[#1E1024]">
           {paymentLabel}
           {paymentMethod === 'CASH' && changeFor ? ` · troco pra ${brl(Number(changeFor))}` : ''}
@@ -1929,7 +1933,7 @@ function ReviewStep({
             <span>{brl(deliveryFee)}</span>
           </div>
         )}
-        <div className="flex justify-between pt-2 text-[15.5px] font-extrabold text-[#1E1024]">
+        <div className="flex justify-between pt-2 text-[15.5px] font-bold text-[#1E1024]">
           <span>Total</span>
           <span>{brl(total)}</span>
         </div>
@@ -1989,7 +1993,7 @@ function ConfirmationStep({
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand text-white">
           <Check size={44} strokeWidth={3} />
         </div>
-        <h1 className="mt-1 font-display text-[34px] font-extrabold tracking-tight text-[#1E1024]">Obrigado pelo pedido!</h1>
+        <h1 className="mt-1 font-display text-[34px] font-bold tracking-tight text-[#1E1024]">Obrigado pelo pedido!</h1>
         {orderNumber !== null && (
           <p className="text-lg font-bold text-[#1E1024]">Pedido nº {orderNumber}</p>
         )}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Star, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Star, Trash2, Search } from 'lucide-react';
+import clsx from 'clsx';
 import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
-import { Card, Modal, PageHeader, Spinner } from '../components/ui';
+import { Modal, PageHeader, Spinner } from '../components/ui';
 import { IngredientsPanel } from '../components/IngredientsPanel';
 import { ProductIngredientsField, type ProductIngredient } from '../components/ProductIngredientsField';
 import type { Additional, Category, Ingredient, Product } from '../types';
@@ -13,6 +14,8 @@ export default function Products() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'products' | 'additionals' | 'ingredients'>('products');
+  const [categoryFilter, setCategoryFilter] = useState('');
   // Sabor/adicional em edição: 'new' = cadastro novo.
   const [editingAdditional, setEditingAdditional] = useState<Additional | 'new' | null>(null);
 
@@ -60,10 +63,13 @@ export default function Products() {
   if (isLoading) return <Spinner />;
 
   const term = search.toLowerCase();
-  const filtered = products.filter((p) => p.name.toLowerCase().includes(term));
+  const filtered = products.filter(
+    (p) => p.name.toLowerCase().includes(term) && (!categoryFilter || p.categoryId === categoryFilter),
+  );
   const categoryName = (id?: string) => categories.find((c) => c.id === id)?.name ?? 'Todas as categorias';
   const filteredAdditionals = additionals
     .filter((a) => a.name.toLowerCase().includes(term) || categoryName(a.categoryId).toLowerCase().includes(term))
+    .filter((a) => !categoryFilter || a.categoryId === categoryFilter)
     .sort(
       (a, b) =>
         categoryName(a.categoryId).localeCompare(categoryName(b.categoryId), 'pt-BR') ||
@@ -71,65 +77,124 @@ export default function Products() {
         a.name.localeCompare(b.name, 'pt-BR'),
     );
 
+  const availableCount = products.filter((p) => p.available).length;
+  const tabs = [
+    { key: 'products' as const, label: 'Produtos', count: products.length },
+    { key: 'additionals' as const, label: 'Sabores e adicionais', count: additionals.length },
+    { key: 'ingredients' as const, label: 'Insumos', count: null },
+  ];
+
   return (
-    <div>
+    <div className="mx-auto max-w-[1360px]">
       <PageHeader
-        title="Produtos"
-        action={<button className="btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Novo Produto</button>}
+        title="Cardápio"
+        subtitle={`${products.length} produtos · ${availableCount} à venda agora`}
+        action={
+          tab === 'products' ? (
+            <button className="btn-primary" onClick={() => setCreating(true)}>
+              <Plus size={16} /> Novo produto
+            </button>
+          ) : tab === 'additionals' ? (
+            <button className="btn-primary" onClick={() => setEditingAdditional('new')}>
+              <Plus size={16} /> Novo adicional
+            </button>
+          ) : null
+        }
       />
 
-      <IngredientsPanel products={products} additionals={additionals} categories={categories} />
+      <div className="mb-4 flex gap-5 border-b border-line" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={clsx(
+              '-mb-px flex h-10 items-center gap-2 border-b-2 text-sm font-medium transition-colors',
+              tab === t.key ? 'border-brand text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800',
+            )}
+          >
+            {t.label}
+            {t.count !== null && <span className="num rounded bg-gray-100 px-1.5 text-xs text-gray-600">{t.count}</span>}
+          </button>
+        ))}
+      </div>
 
-      <input className="input mb-4 max-w-xs" placeholder="Pesquisar..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      {tab === 'ingredients' && (
+        <IngredientsPanel products={products} additionals={additionals} categories={categories} />
+      )}
 
-      <Card className="!p-0">
+      {tab !== 'ingredients' && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-72">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              className="input !pl-9"
+              placeholder={tab === 'products' ? 'Buscar produto' : 'Buscar sabor ou adicional'}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <select
+            className="input w-full sm:w-60"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filtrar por categoria"
+          >
+            <option value="">Todas as categorias</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="num ml-auto text-[13px] text-gray-500">
+            {tab === 'products' ? filtered.length : filteredAdditionals.length} itens
+          </span>
+        </div>
+      )}
+
+      {tab === 'products' && (
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+        <table className="table-pro min-w-[720px]">
+          <thead>
             <tr>
-              <th className="p-3">Nome</th>
-              <th className="p-3">Categoria</th>
-              <th className="p-3 text-right">Preço</th>
-              <th className="p-3 text-center">Preparo</th>
-              <th className="p-3 text-center">Disponível</th>
-              <th className="p-3 text-center">Novidade</th>
-              <th className="p-3"></th>
+              <th>Produto</th>
+              <th>Categoria</th>
+              <th className="text-right">Preço</th>
+              <th className="text-right">Preparo</th>
+              <th>Situação</th>
+              <th>Novidade</th>
+              <th className="w-12"></th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((p) => (
-              <tr key={p.id} className="border-b border-gray-50 dark:border-gray-800">
-                <td className="p-3 font-medium">{p.name}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{p.category?.name}</td>
-                <td className="p-3 text-right">{brl(p.price)}</td>
-                <td className="p-3 text-center text-gray-900 dark:text-gray-100">{p.avgPrepMin} min</td>
-                <td className="p-3 text-center">
-                  <button
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium transition ${
-                      p.available
-                        ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                        : 'bg-gray-200 text-gray-900 dark:text-gray-100 hover:bg-green-100 hover:text-green-700'
-                    }`}
+              <tr key={p.id}>
+                <td className="font-medium text-gray-900">{p.name}</td>
+                <td className="text-gray-600">{p.category?.name}</td>
+                <td className="num text-right">{brl(p.price)}</td>
+                <td className="num text-right text-gray-600">{p.avgPrepMin} min</td>
+                <td>
+                  <AvailabilitySwitch
+                    on={p.available}
                     disabled={toggleAvailable.isPending}
-                    title={p.available ? 'Marcar como esgotado' : 'Marcar como disponível'}
-                    onClick={() => toggleAvailable.mutate(p)}
-                  >
-                    {p.available ? 'Disponível' : 'Esgotado'}
-                  </button>
+                    onToggle={() => toggleAvailable.mutate(p)}
+                  />
                   <SoldOutBadge names={p.soldOutIngredients} />
                   {!!p.missingIngredients?.length && (
-                    <span className="mt-1 block text-xs font-medium text-amber-600" title="Continua à venda, a cozinha recebe SEM ...">
+                    <span className="mt-1 block text-xs font-medium text-amber-700" title="Continua à venda, a cozinha recebe SEM ...">
                       Vende sem {p.missingIngredients.join(', ').toLowerCase()}
                     </span>
                   )}
                 </td>
-                <td className="p-3 text-center">
+                <td>
                   <button
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition ${
-                      p.featured
-                        ? 'bg-amber-100 text-amber-700 hover:bg-gray-200 hover:text-gray-900'
-                        : 'bg-gray-100 text-gray-900 dark:text-gray-100 dark:bg-gray-800 hover:bg-amber-100 hover:text-amber-700'
-                    }`}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium transition-colors',
+                      p.featured ? 'bg-amber-50 text-amber-800' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-700',
+                    )}
                     disabled={toggleFeatured.isPending}
                     title={
                       p.featured
@@ -138,70 +203,60 @@ export default function Products() {
                     }
                     onClick={() => toggleFeatured.mutate(p)}
                   >
-                    <Star size={12} className={p.featured ? 'fill-amber-500 text-amber-500' : ''} />
+                    <Star size={13} className={p.featured ? 'fill-amber-500 text-amber-500' : ''} />
                     {p.featured ? 'Novidade' : 'Marcar'}
                   </button>
                 </td>
-                <td className="p-3 text-right">
-                  <button className="btn-secondary !px-2 !py-1" onClick={() => setEditing(p)}><Pencil size={14} /></button>
+                <td className="text-right">
+                  <button className="btn-ghost btn-sm !px-2" title="Editar" onClick={() => setEditing(p)}><Pencil size={15} /></button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
-      </Card>
-
-      <div className="mb-3 mt-8 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Sabores e adicionais</h2>
-        <button className="btn-secondary !py-1 text-sm" onClick={() => setEditingAdditional('new')}>
-          <Plus size={14} /> Novo adicional
-        </button>
       </div>
-      <Card className="!p-0">
+      )}
+
+      {tab === 'additionals' && (
+      <div className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-900 dark:text-gray-100 dark:border-gray-800">
+        <table className="table-pro min-w-[640px]">
+          <thead>
             <tr>
-              <th className="p-3">Nome</th>
-              <th className="p-3">Categoria</th>
-              <th className="p-3">Tipo</th>
-              <th className="p-3 text-right">Preço</th>
-              <th className="p-3 text-center">Disponível</th>
-              <th className="p-3"></th>
+              <th>Nome</th>
+              <th>Categoria</th>
+              <th>Tipo</th>
+              <th className="text-right">Preço</th>
+              <th>Situação</th>
+              <th className="w-12"></th>
             </tr>
           </thead>
           <tbody>
             {filteredAdditionals.map((a) => (
-              <tr key={a.id} className="border-b border-gray-50 dark:border-gray-800">
-                <td className="p-3 font-medium">{a.name}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{categoryName(a.categoryId)}</td>
-                <td className="p-3 text-gray-900 dark:text-gray-100">{a.kind === 'BASE' ? 'Sabor' : 'Adicional'}</td>
-                <td className="p-3 text-right">{brl(a.price)}</td>
-                <td className="p-3 text-center">
-                  <button
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium transition ${
-                      a.active
-                        ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                        : 'bg-gray-200 text-gray-900 dark:text-gray-100 hover:bg-green-100 hover:text-green-700'
-                    }`}
+              <tr key={a.id}>
+                <td className="font-medium text-gray-900">{a.name}</td>
+                <td className="text-gray-600">{categoryName(a.categoryId)}</td>
+                <td className="text-gray-600">{a.kind === 'BASE' ? 'Sabor' : 'Adicional'}</td>
+                <td className="num text-right">{brl(a.price)}</td>
+                <td>
+                  <AvailabilitySwitch
+                    on={a.active}
                     disabled={toggleAdditional.isPending}
-                    title={a.active ? 'Marcar como esgotado' : 'Marcar como disponível'}
-                    onClick={() => toggleAdditional.mutate(a)}
-                  >
-                    {a.active ? 'Disponível' : 'Esgotado'}
-                  </button>
+                    onToggle={() => toggleAdditional.mutate(a)}
+                  />
                   <SoldOutBadge names={a.soldOutIngredients} />
                 </td>
-                <td className="p-3 text-right">
-                  <button className="btn-secondary !px-2 !py-1" title="Editar" onClick={() => setEditingAdditional(a)}><Pencil size={14} /></button>
+                <td className="text-right">
+                  <button className="btn-ghost btn-sm !px-2" title="Editar" onClick={() => setEditingAdditional(a)}><Pencil size={15} /></button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
-      </Card>
+      </div>
+      )}
 
       {(creating || editing) && (
         <ProductForm
@@ -475,5 +530,35 @@ function ProductForm({
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Liga/desliga a venda direto da lista (mesma ação do antigo selo "Disponível/Esgotado"). */
+function AvailabilitySwitch({ on, disabled, onToggle }: { on: boolean; disabled?: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onToggle}
+      title={on ? 'Marcar como esgotado' : 'Marcar como disponível'}
+      className="group inline-flex items-center gap-2 text-[13px]"
+    >
+      <span
+        className={clsx(
+          'relative inline-flex h-[18px] w-8 shrink-0 rounded-full transition-colors',
+          on ? 'bg-green-600' : 'bg-gray-300',
+        )}
+      >
+        <span
+          className={clsx(
+            'absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform',
+            on ? 'translate-x-[16px]' : 'translate-x-[2px]',
+          )}
+        />
+      </span>
+      <span className={on ? 'text-gray-800' : 'text-gray-500'}>{on ? 'À venda' : 'Esgotado'}</span>
+    </button>
   );
 }

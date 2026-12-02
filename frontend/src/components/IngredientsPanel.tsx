@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import api, { apiError } from '../lib/api';
-import { Card, Modal } from './ui';
+import { EmptyState, Modal } from './ui';
 import { matchIngredient, norm, suggestIngredients, type MatchSource } from '../lib/ingredientMatch';
 import type { Additional, Category, Ingredient, Product } from '../types';
 
@@ -47,60 +47,73 @@ export function IngredientsPanel({
   });
 
   return (
-    <div className="mb-8">
+    <div>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Insumos</h2>
-        <button className="btn-secondary !py-1 text-sm" onClick={() => setEditing('new')}>
+        <p className="max-w-xl text-sm text-gray-500">
+          Marcar um insumo em falta tira do cardápio (ou vende "sem ele") tudo que depende dele.
+        </p>
+        <button className="btn-secondary btn-sm" onClick={() => setEditing('new')}>
           <Plus size={14} /> Novo insumo
         </button>
       </div>
       {ingredients.length === 0 ? (
-        <Card className="text-sm text-gray-900 dark:text-gray-100">Nenhum insumo cadastrado ainda.</Card>
+        <div className="rounded-lg border border-line bg-white">
+          <EmptyState title="Nenhum insumo cadastrado">
+            Cadastre o que acaba no dia a dia (laranja, leite, milho) e ligue aos produtos que levam.
+          </EmptyState>
+        </div>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {ingredients.map((i) => {
-            const count = i.productIds.length + i.optionalProductIds.length + i.additionalIds.length;
-            return (
-              <Card key={i.id} className="flex items-center justify-between gap-3 !p-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{i.name}</p>
-                  <p className="text-xs text-gray-900 dark:text-gray-100">
-                    {count} {count === 1 ? 'item ligado' : 'itens ligados'}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                      i.inStock
-                        ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700'
-                        : 'bg-red-100 text-red-700 hover:bg-green-100 hover:text-green-700'
-                    }`}
-                    disabled={toggle.isPending}
-                    title={i.inStock ? 'Marcar como em falta' : 'Marcar como em estoque'}
-                    onClick={() => {
-                      if (i.inStock && !confirm(`Marcar ${i.name} em falta? Os itens ligados saem do cardápio ou ficam "sem ${i.name.toLowerCase()}".`)) return;
-                      toggle.mutate(i);
-                    }}
-                  >
-                    {i.inStock ? 'Em estoque' : 'Em falta'}
-                  </button>
-                  <button className="btn-secondary !px-2 !py-1" onClick={() => setEditing(i)} title="Editar">
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    className="btn-secondary !px-2 !py-1 text-red-600"
-                    disabled={remove.isPending}
-                    title="Excluir insumo"
-                    onClick={() => {
-                      if (confirm(`Excluir o insumo ${i.name}? Os produtos continuam no cardápio, só deixam de depender dele.`)) remove.mutate(i);
-                    }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </Card>
-            );
-          })}
+        <div className="overflow-hidden rounded-lg border border-line bg-white">
+          <table className="table-pro">
+            <thead>
+              <tr>
+                <th>Insumo</th>
+                <th className="text-right">Itens ligados</th>
+                <th>Situação</th>
+                <th className="w-20"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {ingredients.map((i) => {
+                const count = i.productIds.length + i.optionalProductIds.length + i.additionalIds.length;
+                return (
+                  <tr key={i.id}>
+                    <td className="font-medium text-gray-900">{i.name}</td>
+                    <td className="num text-right text-gray-600">{count}</td>
+                    <td>
+                      <button
+                        className={i.inStock ? 'badge-success' : 'badge-danger'}
+                        disabled={toggle.isPending}
+                        title={i.inStock ? 'Marcar como em falta' : 'Marcar como em estoque'}
+                        onClick={() => {
+                          if (i.inStock && !confirm(`Marcar ${i.name} em falta? Os itens ligados saem do cardápio ou ficam "sem ${i.name.toLowerCase()}".`)) return;
+                          toggle.mutate(i);
+                        }}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${i.inStock ? 'bg-green-600' : 'bg-red-600'}`} />
+                        {i.inStock ? 'Em estoque' : 'Em falta'}
+                      </button>
+                    </td>
+                    <td className="text-right">
+                      <button className="btn-ghost btn-sm !px-2" onClick={() => setEditing(i)} title="Editar">
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        className="btn-ghost btn-sm !px-2 text-gray-400 hover:text-red-700"
+                        disabled={remove.isPending}
+                        title="Excluir insumo"
+                        onClick={() => {
+                          if (confirm(`Excluir o insumo ${i.name}? Os produtos continuam no cardápio, só deixam de depender dele.`)) remove.mutate(i);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -278,14 +291,14 @@ function IngredientForm({
                     className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
                       norm(name.trim()) === norm(s.name)
                         ? 'border-brand-500 bg-brand-50 text-brand-700'
-                        : 'border-gray-200 text-gray-700 hover:border-brand-100 dark:border-gray-700 dark:text-gray-300'
+                        : 'border-gray-200 text-gray-700 hover:border-brand-100'
                     }`}
                     onClick={() => {
                       setName(s.name);
                       autoMark(s.name);
                     }}
                   >
-                    {s.name} <span className="text-gray-900 dark:text-gray-100">· {s.count}</span>
+                    {s.name} <span className="text-gray-900">· {s.count}</span>
                   </button>
                 ))}
               </div>
@@ -301,11 +314,11 @@ function IngredientForm({
           </label>
         </div>
 
-        <div className="max-h-[50vh] space-y-4 overflow-y-auto rounded-lg border border-gray-100 p-3 dark:border-gray-800">
+        <div className="max-h-[50vh] space-y-4 overflow-y-auto rounded-lg border border-gray-100 p-3">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase text-gray-900 dark:text-gray-100">Produtos ({productIds.size})</p>
+            <p className="mb-1 text-xs font-semibold uppercase text-gray-900">Produtos ({productIds.size})</p>
             {groups.length === 0 && (
-              <p className="text-sm text-gray-900 dark:text-gray-100">
+              <p className="text-sm text-gray-600">
                 {onlyLinked ? 'Nada marcado. Use "Marcar pelo nome" ou desmarque "Só os marcados".' : 'Nada aqui.'}
               </p>
             )}
@@ -313,9 +326,9 @@ function IngredientForm({
               const marked = g.items.filter((p) => productIds.has(p.id)).length;
               return (
                 <div key={g.name} className="mb-3">
-                  <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 pb-1 dark:border-gray-800">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 pb-1">
                     <span className="text-sm font-semibold">
-                      {g.name} <span className="font-normal text-gray-900 dark:text-gray-100">({marked}/{g.items.length})</span>
+                      {g.name} <span className="font-normal text-gray-900">({marked}/{g.items.length})</span>
                     </span>
                     <button type="button" className="text-xs text-brand-600 hover:underline" onClick={() => setGroup(g.items, marked < g.items.length)}>
                       {marked < g.items.length ? 'Marcar todos' : 'Desmarcar todos'}
@@ -337,7 +350,7 @@ function IngredientForm({
                         <input type="checkbox" checked={productIds.has(p.id)} onChange={() => flip(productIds, setProductIds, p.id)} />
                         <span>{p.name}</span>
                         {productIds.has(p.id) && matchedBy.get(p.id) && (
-                          <span className="rounded bg-gray-100 px-1 text-[10px] uppercase text-gray-900 dark:text-gray-100 dark:bg-gray-800" title={p.description}>
+                          <span className="rounded bg-gray-100 px-1 text-[10px] uppercase text-gray-900" title={p.description}>
                             {matchedBy.get(p.id) === 'name' ? 'no nome' : 'na receita'}
                           </span>
                         )}
@@ -364,13 +377,13 @@ function IngredientForm({
             })}
           </div>
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase text-gray-900 dark:text-gray-100">Sabores e adicionais ({additionalIds.size})</p>
-            {visibleAdditionals.length === 0 && <p className="text-sm text-gray-900 dark:text-gray-100">Nada aqui.</p>}
+            <p className="mb-1 text-xs font-semibold uppercase text-gray-900">Sabores e adicionais ({additionalIds.size})</p>
+            {visibleAdditionals.length === 0 && <p className="text-sm text-gray-600">Nada aqui.</p>}
             {visibleAdditionals.map((a) => (
               <label key={a.id} className="flex items-center gap-2 py-0.5 text-sm">
                 <input type="checkbox" checked={additionalIds.has(a.id)} onChange={() => flip(additionalIds, setAdditionalIds, a.id)} />
                 <span>{a.name}</span>
-                <span className="text-xs text-gray-900 dark:text-gray-100">
+                <span className="text-xs text-gray-500">
                   {categoryName(a.categoryId)} · {a.kind === 'BASE' ? 'Sabor' : 'Adicional'}
                 </span>
               </label>

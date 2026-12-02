@@ -15,7 +15,7 @@ const MAX_FRUITS = 4;
 /** Linha de item com borda ao redor inteira (não só uma linha dividindo o próximo item) —
  * pedido explícito do cliente, aplicado em toda lista selecionável deste componente. Usado
  * só na tela interna (staff) — o site público usa PUBLIC_ITEM_ROW abaixo. */
-const ITEM_ROW = 'rounded-xl border border-gray-200 px-3.5 dark:border-gray-700';
+const ITEM_ROW = 'rounded-xl border border-gray-200 px-3.5';
 
 /** Linha de item só pro site público (variant="public") — fundo branco sólido e texto
  * preto em negrito, pedido explícito do cliente: a lista de frutas/bases estava com fundo
@@ -175,14 +175,14 @@ export function JuiceBuilder({
   if (addingFruit) {
     return (
       <div className="space-y-4">
-        <button className="flex items-center gap-1 text-sm text-gray-900 dark:text-gray-100 hover:text-black" onClick={() => setAddingFruit(false)}>
+        <button className="flex items-center gap-1 text-sm text-gray-600 hover:text-black" onClick={() => setAddingFruit(false)}>
           <ChevronLeft size={16} /> Voltar
         </button>
-        <div className="text-sm font-medium text-gray-900 dark:text-gray-300">
+        <div className="text-sm font-medium text-gray-900">
           Adicionar fruta ({base}) — soma {brl(EXTRA_FRUIT_PRICE)}
         </div>
         {candidatesToAdd.length === 0 ? (
-          <p className="text-sm text-gray-900 dark:text-gray-100">Nenhuma outra fruta disponível nessa base.</p>
+          <p className="text-sm text-gray-600">Nenhuma outra fruta disponível nessa base.</p>
         ) : (
           <div className="space-y-2">
             {candidatesToAdd.map((f) => (
@@ -195,7 +195,7 @@ export function JuiceBuilder({
                 className={
                   isPublic
                     ? `flex w-full items-center justify-between py-3.5 text-left ${PUBLIC_ITEM_TEXT} ${PUBLIC_ITEM_ROW}`
-                    : `flex w-full items-center justify-between py-3.5 text-left text-[15px] font-medium text-gray-900 transition hover:border-brand hover:text-brand dark:text-gray-100 ${ITEM_ROW}`
+                    : `flex w-full items-center justify-between py-3.5 text-left text-[15px] font-medium text-gray-900 transition hover:border-brand hover:text-brand ${ITEM_ROW}`
                 }
               >
                 {f.fruit}
@@ -226,15 +226,15 @@ export function JuiceBuilder({
             <ChevronLeft size={15} /> {standaloneChosen ? 'Voltar' : 'Trocar base'}
           </button>
 
-          <div className="rounded-3xl bg-white p-4">
+          <div className="rounded-2xl bg-white p-4">
             <div className="text-[11px] font-bold uppercase tracking-wide text-[#6B4A78]">Seu suco</div>
             {isCombo ? (
               <>
                 <div className="mt-0.5 flex items-baseline justify-between gap-2">
-                  <span className="font-display text-[18px] font-extrabold text-[#1E1024]">
+                  <span className="font-display text-[18px] font-bold text-[#1E1024]">
                     {selectedFruits.map((f) => f.fruit).join(' + ')}
                   </span>
-                  <span className="shrink-0 font-display text-[18px] font-extrabold text-brand">{brl(totalUnitPrice)}</span>
+                  <span className="shrink-0 font-display text-[18px] font-bold text-brand">{brl(totalUnitPrice)}</span>
                 </div>
                 <div className="mt-0.5 text-[12.5px] text-[#6B4A78]">Base: {base}</div>
                 <ul className="mt-2 space-y-1">
@@ -267,8 +267,8 @@ export function JuiceBuilder({
               </>
             ) : (
               <div className="mt-0.5 flex items-baseline justify-between">
-                <span className="font-display text-[20px] font-extrabold text-[#1E1024]">{primary.name}</span>
-                <span className="font-display text-[20px] font-extrabold text-brand">{brl(primary.price)}</span>
+                <span className="font-display text-[20px] font-bold text-[#1E1024]">{primary.name}</span>
+                <span className="font-display text-[20px] font-bold text-brand">{brl(primary.price)}</span>
               </div>
             )}
           </div>
@@ -291,7 +291,7 @@ export function JuiceBuilder({
               >
                 –
               </button>
-              <span className="min-w-[14px] text-center text-[16px] font-extrabold text-[#1E1024]">{quantity}</span>
+              <span className="min-w-[14px] text-center text-[16px] font-bold text-[#1E1024]">{quantity}</span>
               <button
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-[18px] font-bold text-white"
                 onClick={() => setQuantity((q) => q + 1)}
@@ -357,7 +357,7 @@ export function JuiceBuilder({
 
           <div className="sticky bottom-0 -mx-1 bg-brand-50 px-1 pb-1 pt-2">
             <button
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 text-[16px] font-extrabold text-white shadow-[0_6px_0_var(--brand-700,#5e0f78)] transition active:translate-y-[3px] active:shadow-[0_3px_0_var(--brand-700,#5e0f78)]"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 text-[16px] font-bold text-white shadow-sm transition active:translate-y-px"
               onClick={confirm}
             >
               <Check size={17} /> Adicionar ao pedido
@@ -370,19 +370,19 @@ export function JuiceBuilder({
     return (
       <div className="space-y-4">
         <button
-          className="flex items-center gap-1 text-sm text-gray-900 dark:text-gray-100 hover:text-black"
+          className="flex items-center gap-1 text-sm text-gray-600 hover:text-black"
           onClick={() => (standaloneChosen ? setStandaloneChosen(null) : setBase(null))}
         >
           <ChevronLeft size={16} /> {standaloneChosen ? 'Voltar' : 'Trocar base'}
         </button>
-        <div className="border-b border-gray-200 pb-3.5 dark:border-gray-800">
-          <div className="text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">Seu suco</div>
+        <div className="border-b border-gray-200 pb-3.5">
+          <div className="text-xs font-semibold uppercase tracking-wide text-gray-900">Seu suco</div>
           {isCombo ? (
             <>
-              <div className="mt-0.5 text-[15px] font-semibold text-gray-900 dark:text-gray-100">
-                {selectedFruits.map((f) => f.fruit).join(' + ')} <span className="font-normal text-gray-900 dark:text-gray-100">({base})</span>
+              <div className="mt-0.5 text-[15px] font-semibold text-gray-900">
+                {selectedFruits.map((f) => f.fruit).join(' + ')} <span className="font-normal text-gray-900">({base})</span>
               </div>
-              <ul className="mt-1.5 space-y-0.5 text-xs text-gray-900 dark:text-gray-100">
+              <ul className="mt-1.5 space-y-0.5 text-xs text-gray-500">
                 {effectiveProducts.map((p) => {
                   const fruitName = p.name.match(FRUIT_BASE_RE)?.[1] ?? p.name;
                   return (
@@ -399,7 +399,7 @@ export function JuiceBuilder({
                           </>
                         )}
                       </span>
-                      <button onClick={() => removeFruit(fruitName)} className="-m-1.5 p-1.5 text-gray-900 dark:text-gray-100 hover:text-red-500" title="Remover fruta">
+                      <button onClick={() => removeFruit(fruitName)} className="-m-1.5 p-1.5 text-gray-900 hover:text-red-500" title="Remover fruta">
                         <X size={12} />
                       </button>
                     </li>
@@ -412,7 +412,7 @@ export function JuiceBuilder({
             </>
           ) : (
             <div className="mt-0.5 flex items-baseline justify-between">
-              <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{primary.name}</span>
+              <span className="text-[15px] font-semibold text-gray-900">{primary.name}</span>
               <span className="text-sm text-brand">{brl(primary.price)}</span>
             </div>
           )}
@@ -427,16 +427,16 @@ export function JuiceBuilder({
           </button>
         )}
 
-        <div className="flex items-center justify-between border-b border-gray-200 py-2.5 dark:border-gray-800">
-          <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Quantidade</span>
+        <div className="flex items-center justify-between border-b border-gray-200 py-2.5">
+          <span className="text-[15px] font-semibold text-gray-900">Quantidade</span>
           <div className="flex items-center gap-2">
             <button
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-300 text-base font-bold text-gray-700 active:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:active:bg-gray-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-300 text-base font-bold text-gray-700 active:bg-gray-50"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             >
               –
             </button>
-            <span className="w-6 text-center text-base font-bold text-gray-900 dark:text-gray-100">{quantity}</span>
+            <span className="w-6 text-center text-base font-bold text-gray-900">{quantity}</span>
             <button
               className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-bold text-white active:bg-brand-600"
               onClick={() => setQuantity((q) => q + 1)}
@@ -457,7 +457,7 @@ export function JuiceBuilder({
               className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-[13.5px] font-semibold transition ${
                 showAdditionals
                   ? 'border-brand text-brand'
-                  : 'border-gray-200 text-gray-900 hover:border-brand hover:text-brand dark:border-gray-700 dark:text-gray-300'
+                  : 'border-gray-200 text-gray-900 hover:border-brand hover:text-brand'
               }`}
             >
               {showAdditionals ? 'Adicionais' : 'Adicionais (opcional)'}
@@ -475,11 +475,11 @@ export function JuiceBuilder({
                       }
                       className={`flex w-full items-center justify-between py-3 text-left ${ITEM_ROW}`}
                     >
-                      <span className="text-[14px] font-medium text-gray-900 dark:text-gray-100">{a.name}</span>
+                      <span className="text-[14px] font-medium text-gray-900">{a.name}</span>
                       <span className="flex items-center gap-3">
-                        <span className="text-xs text-gray-900 dark:text-gray-100">+{brl(a.price)}</span>
+                        <span className="text-xs text-gray-500">+{brl(a.price)}</span>
                         <span
-                          className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border ${on ? 'border-brand bg-brand' : 'border-gray-300 dark:border-gray-600'}`}
+                          className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border ${on ? 'border-brand bg-brand' : 'border-gray-300'}`}
                         >
                           {on && <Check size={12} strokeWidth={3.5} className="text-white" />}
                         </span>
@@ -503,7 +503,7 @@ export function JuiceBuilder({
           />
         </div>
 
-        <div className="sticky bottom-0 -mx-1 bg-white px-1 pb-1 pt-2 dark:bg-gray-900">
+        <div className="sticky bottom-0 -mx-1 bg-white px-1 pb-1 pt-2">
           <button className="btn-primary w-full !py-3" onClick={confirm}>
             <Check size={16} /> Adicionar ao pedido
           </button>
@@ -516,14 +516,14 @@ export function JuiceBuilder({
   if (selectedFruits.length > 0) {
     return (
       <div className="space-y-4">
-        <button className="flex items-center gap-1 text-sm text-gray-900 dark:text-gray-100 hover:text-black" onClick={() => setSelectedFruits([])}>
+        <button className="flex items-center gap-1 text-sm text-gray-600 hover:text-black" onClick={() => setSelectedFruits([])}>
           <ChevronLeft size={16} /> Trocar fruta
         </button>
-        <div className="text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">
+        <div className="text-xs font-semibold uppercase tracking-wide text-gray-900">
           {selectedFruits.map((f) => f.fruit).join(' + ')} — escolha a base
         </div>
         {commonBases.length === 0 ? (
-          <p className="text-sm text-gray-900 dark:text-gray-100">
+          <p className="text-sm text-gray-600">
             Essas frutas não têm nenhuma base em comum. Volte e escolha outra combinação.
           </p>
         ) : (
@@ -541,9 +541,9 @@ export function JuiceBuilder({
                       : `flex w-full items-center justify-between py-3.5 text-left transition hover:border-brand hover:text-brand ${ITEM_ROW}`
                   }
                 >
-                  <span className={isPublic ? PUBLIC_ITEM_TEXT : 'text-[15px] font-medium text-gray-900 dark:text-gray-100'}>{baseName}</span>
+                  <span className={isPublic ? PUBLIC_ITEM_TEXT : 'text-[15px] font-medium text-gray-900'}>{baseName}</span>
                   <span className="flex items-center gap-2.5">
-                    <span className={isPublic ? PUBLIC_ITEM_TEXT : 'text-sm text-gray-900 dark:text-gray-100'}>{brl(previewPrice)}</span>
+                    <span className={isPublic ? PUBLIC_ITEM_TEXT : 'text-sm text-gray-600'}>{brl(previewPrice)}</span>
                     <ChevronRight size={18} className={isPublic ? 'text-[#C9A9D6]' : 'text-gray-300'} />
                   </span>
                 </button>
@@ -560,7 +560,7 @@ export function JuiceBuilder({
   return (
     <div className="space-y-4">
       <div>
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">Escolha a fruta</div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900">Escolha a fruta</div>
         {/* Sem scroll próprio aqui de propósito — pedido explícito do cliente: isso criava
             uma "caixa" branca de altura fixa (38vh) dentro do scroll já existente do
             catálogo (ver OrderComposer.tsx), cortando a visualização dos sabores mesmo
@@ -574,7 +574,7 @@ export function JuiceBuilder({
               className={
                 isPublic
                   ? `flex w-full items-center justify-between py-3.5 text-left ${PUBLIC_ITEM_TEXT} ${PUBLIC_ITEM_ROW}`
-                  : `flex w-full items-center justify-between py-3.5 text-left text-[15px] font-medium text-gray-900 transition hover:border-brand hover:text-brand dark:text-gray-100 ${ITEM_ROW}`
+                  : `flex w-full items-center justify-between py-3.5 text-left text-[15px] font-medium text-gray-900 transition hover:border-brand hover:text-brand ${ITEM_ROW}`
               }
             >
               {f.fruit}
@@ -586,7 +586,7 @@ export function JuiceBuilder({
 
       {standalone.length > 0 && (
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-100">Sabores especiais</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-900">Sabores especiais</div>
           <div className="space-y-2">
             {standalone.map((p) => (
               <button
@@ -599,8 +599,8 @@ export function JuiceBuilder({
                 }
               >
                 <span>
-                  <span className={isPublic ? `block ${PUBLIC_ITEM_TEXT}` : 'block text-[15px] font-medium text-gray-900 dark:text-gray-100'}>{p.name}</span>
-                  <span className={isPublic ? `mt-0.5 block ${PUBLIC_ITEM_TEXT}` : 'mt-0.5 block text-xs text-gray-900 dark:text-gray-100'}>{brl(p.price)}</span>
+                  <span className={isPublic ? `block ${PUBLIC_ITEM_TEXT}` : 'block text-[15px] font-medium text-gray-900'}>{p.name}</span>
+                  <span className={isPublic ? `mt-0.5 block ${PUBLIC_ITEM_TEXT}` : 'mt-0.5 block text-xs text-gray-500'}>{brl(p.price)}</span>
                 </span>
                 <ChevronRight size={18} className={isPublic ? 'text-[#C9A9D6]' : 'text-gray-300'} />
               </button>
