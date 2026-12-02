@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
-import { brl } from '../lib/format';
+import { brl, phone } from '../lib/format';
 import { Card, EmptyState, Modal, PageHeader, Spinner } from '../components/ui';
 import { orderStatusLabels, orderTypeLabels } from '../components/ui';
 import type { OrderStatus, OrderType } from '../types';
@@ -51,7 +51,7 @@ function History({ customerId, onClose }: { customerId: string; onClose: () => v
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-gray-500">
-            {data.customer.phone ?? 'sem telefone'}
+            {data.customer.phone ? phone(data.customer.phone) : 'sem telefone'}
             {data.customer.cpf ? ` · CPF ${data.customer.cpf}` : ''} · cliente desde{' '}
             {date(data.customer.createdAt)}
           </p>
@@ -133,7 +133,7 @@ export default function Clientes() {
                     onClick={() => setOpenId(customer.id)}
                   >
                     <td className="font-medium">{customer.name}</td>
-                    <td className="text-gray-500">{customer.phone ?? '—'}</td>
+                    <td className="text-gray-500">{phone(customer.phone)}</td>
                     <td className="text-right">{customer.orders}</td>
                     <td className="text-right font-medium">{brl(customer.totalSpent)}</td>
                     <td className="text-gray-500">{date(customer.lastOrderAt)}</td>
