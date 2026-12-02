@@ -60,13 +60,13 @@ export default function Dashboard() {
       </div>
 
       <p className="mt-3 text-sm text-gray-900 dark:text-gray-100">
-        Tempo médio de produção {data.avgPrepMin} min
+        Tempo médio de produção {data.avgPrepMin} min (últimos {data.rankingDays} dias)
         {data.orders.cancelledToday > 0 && <> · Cancelados hoje {data.orders.cancelledToday}</>}
       </p>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-medium">Produtos mais vendidos</h3>
+          <h3 className="mb-3 font-medium">Produtos mais vendidos ({data.rankingDays} dias)</h3>
           <div className="space-y-2">
             {data.topProducts.length === 0 && <p className="text-sm text-gray-900 dark:text-gray-100">Sem dados ainda.</p>}
             {data.topProducts.map((p) => (
@@ -75,7 +75,7 @@ export default function Dashboard() {
           </div>
         </Card>
         <Card>
-          <h3 className="mb-3 font-medium">Garçons com mais vendas</h3>
+          <h3 className="mb-3 font-medium">Garçons com mais vendas ({data.rankingDays} dias)</h3>
           <div className="space-y-2">
             {data.topWaiters.length === 0 && <p className="text-sm text-gray-900 dark:text-gray-100">Sem dados ainda.</p>}
             {data.topWaiters.map((w) => (

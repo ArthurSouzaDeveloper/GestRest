@@ -17,9 +17,19 @@ interface Ctx {
   tenantId: string;
 }
 
+/**
+ * `automatic` marca que o pagamento nasceu de uma rotina (conclusão pelo tempo estimado,
+ * entrega automática de retirada) e não de alguém no caixa. Sem essa marca, esses
+ * pagamentos ficavam assinados pelo usuário que a rotina usa como ator e eram
+ * indistinguíveis de um recebimento manual numa conferência de caixa.
+ */
+interface PayOptions {
+  automatic?: boolean;
+}
+
 export const paymentService = {
   /** Registers one or more payment lines (mixed payment) and closes the order. */
-  async pay(orderId: string, lines: PaymentLine[], ctx: Ctx) {
+  async pay(orderId: string, lines: PaymentLine[], ctx: Ctx, opts: PayOptions = {}) {
     if (lines.length === 0) throw new AppError('Nenhum pagamento informado');
 
     const order = await prisma.order.findFirst({
@@ -70,6 +80,7 @@ export const paymentService = {
             amount: line.amount,
             change,
             cashierId: ctx.userId,
+            automatic: opts.automatic ?? false,
           },
         });
       }
@@ -86,7 +97,11 @@ export const paymentService = {
       entity: 'Order',
       entityId: orderId,
       ip: ctx.ip,
-      metadata: { total: totals.total, methods: lines.map((l) => l.method) },
+      metadata: {
+        total: totals.total,
+        methods: lines.map((l) => l.method),
+        automatic: opts.automatic ?? false,
+      },
     });
 
     const updated = await prisma.order.findUnique({ where: { id: orderId }, include: orderInclude });
@@ -101,7 +116,7 @@ export const paymentService = {
    * what the customer already declared at checkout (declaredPaymentMethod/changeFor), so the
    * whole payment/audit/status machinery stays identical to the dine-in cashier flow.
    */
-  async deliverOnline(orderId: string, ctx: Ctx) {
+  async deliverOnline(orderId: string, ctx: Ctx, opts: PayOptions = {}) {
     const order = await prisma.order.findFirst({
       where: { id: orderId, restaurantId: ctx.tenantId },
       include: orderInclude,
@@ -123,6 +138,7 @@ export const paymentService = {
         },
       ],
       ctx,
+      opts,
     );
   },
 };

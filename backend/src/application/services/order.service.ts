@@ -19,6 +19,8 @@ import { etaService } from './eta.service';
 import { printJobService } from './printJob.service';
 import {
   assertCustomProductBase,
+  assertDiscountWithinSubtotal,
+  computeTotals,
   normalizeCpf,
   normalizeForMatch,
   normalizePhone,
@@ -793,7 +795,16 @@ export const orderService = {
     data: { discount?: number; serviceRate?: number; notes?: string; version?: number },
     ctx: Ctx,
   ) {
-    await requireOrder(ctx.tenantId, id);
+    const before = await prisma.order.findFirst({
+      where: { id, restaurantId: ctx.tenantId },
+      include: orderInclude,
+    });
+    if (!before) throw new NotFoundError('Pedido');
+
+    if (data.discount !== undefined) {
+      assertDiscountWithinSubtotal(data.discount, computeTotals(before).subtotal);
+    }
+
     // updateMany com WHERE version=... (não um update simples por id) faz a checagem valer
     // de verdade: um "check-then-act" com leitura e escrita separadas deixava duas edições
     // concorrentes lerem a mesma version, passarem as duas pela checagem, e a segunda
@@ -810,6 +821,20 @@ export const orderService = {
     if (result.count === 0) {
       throw new ConflictError('O pedido foi alterado por outro usuário. Recarregue e tente novamente.');
     }
+    // Metadata do que mudou, campo por campo (valor antes -> valor depois): sem isso o log
+    // registrava "pedido alterado" sem dizer o que, e um desconto de qualquer tamanho não
+    // aparecia em lugar nenhum do sistema. `changes` fica vazio quando nada mudou de fato.
+    const changes: Record<string, { from: string | number | null; to: string | number | null }> = {};
+    if (data.discount !== undefined && Number(before.discount) !== data.discount) {
+      changes.discount = { from: Number(before.discount), to: data.discount };
+    }
+    if (data.serviceRate !== undefined && Number(before.serviceRate) !== data.serviceRate) {
+      changes.serviceRate = { from: Number(before.serviceRate), to: data.serviceRate };
+    }
+    if (data.notes !== undefined && (before.notes ?? null) !== (data.notes ?? null)) {
+      changes.notes = { from: before.notes ?? null, to: data.notes ?? null };
+    }
+
     await auditService.record({
       action: AuditAction.ORDER_UPDATED,
       userId: ctx.userId,
@@ -817,6 +842,7 @@ export const orderService = {
       entity: 'Order',
       entityId: id,
       ip: ctx.ip,
+      metadata: { orderNumber: before.number, changes },
     });
     return loadAndBroadcast(ctx.tenantId, id, 'order:updated');
   },

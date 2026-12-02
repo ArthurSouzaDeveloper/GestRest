@@ -117,7 +117,7 @@ export const autoCompleteService = {
           const current = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, select: { status: true } });
           if (current.status !== OrderStatus.READY_FOR_PAYMENT) continue;
 
-          await paymentService.deliverOnline(order.id, ctx);
+          await paymentService.deliverOnline(order.id, ctx, { automatic: true });
           logger.info('auto_complete_delivered', { restaurantId: restaurant.id, orderId: order.id });
         } catch (e) {
           logger.error('auto_complete_failed', {

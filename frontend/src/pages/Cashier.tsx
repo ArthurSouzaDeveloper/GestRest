@@ -147,7 +147,12 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
     mutationFn: async (d: number) =>
       api.patch(`/orders/${order.id}`, { discount: d, version: order.version }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['ready-orders'] }),
-    onError: (e) => setError(apiError(e)),
+    onError: (e) => {
+      setError(apiError(e));
+      // Desconto recusado pelo backend (acima do subtotal): volta pro valor que está
+      // gravado, pra tela não continuar mostrando um total que o pedido não tem.
+      setDiscount(order.discount);
+    },
   });
 
   const cancelItem = useMutation({
@@ -255,6 +260,7 @@ function PaymentPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
               className="input !w-24 !py-1 text-right"
               value={discount}
               min={0}
+              max={order.totals.subtotal}
               onChange={(e) => setDiscount(Number(e.target.value))}
               onBlur={() => discount !== order.discount && updateOrder.mutate(discount)}
             />

@@ -116,6 +116,7 @@ describe('entrega automática de retirada (autoDeliverPickupService)', () => {
     expect(order.status).toBe(OrderStatus.PAID);
     const payment = await prisma.payment.findFirstOrThrow({ where: { orderId } });
     expect(payment.cashierId).toBe(adminId);
+    expect(payment.automatic).toBe(true);
   });
 
   it('nunca fecha sozinho um pedido de ENTREGA, mesmo com a flag ligada e pronto há muito tempo', async () => {

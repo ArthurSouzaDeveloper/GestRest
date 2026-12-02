@@ -37,6 +37,13 @@ describe('concorrência — pagamento e edição de pedido', () => {
   });
 
   afterAll(async () => {
+    // Limpeza na ordem das dependências: produto e categoria têm onDelete Restrict a partir
+    // do item do pedido e do produto, então a cascata do restaurante sozinha não dá conta.
+    await prisma.orderItem.deleteMany({ where: { order: { restaurantId } } });
+    await prisma.payment.deleteMany({ where: { restaurantId } });
+    await prisma.order.deleteMany({ where: { restaurantId } });
+    await prisma.product.deleteMany({ where: { restaurantId } });
+    await prisma.category.deleteMany({ where: { restaurantId } });
     await prisma.restaurant.delete({ where: { id: restaurantId } });
   });
 
@@ -65,8 +72,21 @@ describe('concorrência — pagamento e edição de pedido', () => {
   });
 
   it('duas edições simultâneas com a mesma version: só uma aplica, a outra é rejeitada', async () => {
+    // O pedido precisa de um item: desconto acima do subtotal dos itens ativos é recusado
+    // (ver order.helpers.assertDiscountWithinSubtotal), e num pedido vazio o subtotal é 0.
+    const category = await prisma.category.create({
+      data: { name: `Categoria ${randomUUID()}`, restaurantId },
+    });
+    const product = await prisma.product.create({
+      data: { name: 'Produto Teste', price: 20, categoryId: category.id, restaurantId },
+    });
     const order = await prisma.order.create({
-      data: { restaurantId, status: OrderStatus.OPEN, version: 0 },
+      data: {
+        restaurantId,
+        status: OrderStatus.OPEN,
+        version: 0,
+        items: { create: [{ productId: product.id, quantity: 1, unitPrice: 20 }] },
+      },
     });
     const ctx = { userId, tenantId: restaurantId, role: Role.CASHIER };
 

@@ -674,6 +674,12 @@ model Payment {
   method       PaymentMethod
   amount       Decimal       @db.Decimal(10, 2)
   change       Decimal       @default(0) @db.Decimal(10, 2)
+  // Pagamento criado por uma rotina automática (conclusão pelo tempo estimado, entrega
+  // automática de retirada) em vez de alguém no caixa. Sem isso, esses pagamentos ficavam
+  // assinados por um admin real e eram indistinguíveis de um recebimento manual — o que
+  // contamina qualquer conferência de caixa. `cashierId` continua apontando pro usuário
+  // que a rotina usa como ator, pra não perder o vínculo e pro histórico seguir íntegro.
+  automatic    Boolean       @default(false)
   cashierId    String
   // Restrict: defesa em profundidade, mesmo raciocínio do Order.waiter acima — o registro
   // de um pagamento nunca pode sumir só porque o caixa que o recebeu foi removido depois.
