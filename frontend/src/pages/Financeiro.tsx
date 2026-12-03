@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
 import { Card, Modal, PageHeader, Spinner } from '../components/ui';
+import FinanceGate, { FinanceLockActions } from '../components/FinanceGate';
 
 /**
  * Financeiro: despesas (pagas e a pagar) e fluxo de caixa do período.
@@ -254,6 +255,14 @@ function ExpenseList({ pendingOnly, from, to }: { pendingOnly: boolean; from: st
 }
 
 export default function Financeiro() {
+  return (
+    <FinanceGate title="Financeiro">
+      <FinanceiroContent />
+    </FinanceGate>
+  );
+}
+
+function FinanceiroContent() {
   const [from, setFrom] = useState(isoDay(-30));
   const [to, setTo] = useState(isoDay(0));
   const [tab, setTab] = useState<'pending' | 'paid'>('pending');
@@ -272,9 +281,12 @@ export default function Financeiro() {
       <PageHeader
         title="Financeiro"
         action={
-          <button className="btn-primary" onClick={() => setCreating(true)}>
-            Lançar despesa
-          </button>
+          <>
+            <FinanceLockActions />
+            <button className="btn-primary" onClick={() => setCreating(true)}>
+              Lançar despesa
+            </button>
+          </>
         }
       />
 

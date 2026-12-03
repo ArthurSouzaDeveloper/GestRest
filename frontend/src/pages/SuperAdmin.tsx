@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, ExternalLink, LogOut, Trash2, Check, Palette, Upload } from 'lucide-react';
+import { Plus, ExternalLink, LogOut, Trash2, Check, Palette, Upload, KeyRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api, { apiError } from '../lib/api';
 import { Card, Modal, Spinner } from '../components/ui';
@@ -93,6 +93,18 @@ function Console({ onLogout, name }: { onLogout: () => void; name: string }) {
     onError: (e) => alert(apiError(e)),
   });
 
+  const resetFinance = useMutation({
+    mutationFn: async (id: string) => api.post(`/superadmin/restaurants/${id}/finance-password/reset`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['restaurants'] }),
+    onError: (e) => alert(apiError(e)),
+  });
+
+  const handleResetFinance = (r: RestaurantSummary) => {
+    if (window.confirm(`Apagar a senha do Financeiro de "${r.name}"? O administrador cria outra no próximo acesso.`)) {
+      resetFinance.mutate(r.id);
+    }
+  };
+
   const handleRemove = (r: RestaurantSummary) => {
     const confirmMsg = `Excluir "${r.name}" definitivamente? Isso apaga o cardápio, ${r.counts.users} usuário(s), ${r.counts.orders} pedido(s) e todo o histórico. Essa ação não pode ser desfeita.`;
     if (window.confirm(confirmMsg)) remove.mutate(r.id);
@@ -164,6 +176,15 @@ function Console({ onLogout, name }: { onLogout: () => void; name: string }) {
                   >
                     <Palette size={14} />
                   </button>
+                  {r.financePasswordSet && (
+                    <button
+                      className="btn-secondary !py-1.5 !px-2.5"
+                      title="Apagar senha do Financeiro"
+                      onClick={() => handleResetFinance(r)}
+                    >
+                      <KeyRound size={14} />
+                    </button>
+                  )}
                   <button
                     className="btn-secondary !py-1.5 !px-2.5 text-red-600 hover:bg-red-50"
                     title="Excluir restaurante"

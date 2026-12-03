@@ -11,8 +11,29 @@ export function getAccessToken() {
   return accessToken;
 }
 
+// Desbloqueio do Financeiro (ver components/FinanceGate.tsx). Só em memória: recarregar a
+// página, sair da tela ou sair do sistema tranca de novo.
+let financeToken: string | null = null;
+const financeListeners = new Set<(token: string | null) => void>();
+
+export function setFinanceToken(token: string | null) {
+  if (token === financeToken) return;
+  financeToken = token;
+  financeListeners.forEach((fn) => fn(token));
+}
+export function getFinanceToken() {
+  return financeToken;
+}
+export function onFinanceToken(fn: (token: string | null) => void) {
+  financeListeners.add(fn);
+  return () => {
+    financeListeners.delete(fn);
+  };
+}
+
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  if (financeToken) config.headers['X-Finance-Token'] = financeToken;
   return config;
 });
 
@@ -31,8 +52,15 @@ async function refreshToken(): Promise<string | null> {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // O backend renova o desbloqueio a cada chamada do Financeiro.
+    const renewed = res.headers['x-finance-token'];
+    if (typeof renewed === 'string' && financeToken) financeToken = renewed;
+    return res;
+  },
   async (error: AxiosError) => {
+    const code = (error.response?.data as { error?: { code?: string } } | undefined)?.error?.code;
+    if (code === 'FINANCE_LOCKED' || code === 'FINANCE_NOT_SET') setFinanceToken(null);
     const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
     if (error.response?.status === 401 && original && !original._retry) {
       original._retry = true;

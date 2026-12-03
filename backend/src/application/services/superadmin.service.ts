@@ -35,6 +35,7 @@ export const superadminService = {
       name: r.name,
       slug: r.slug,
       active: r.active,
+      financePasswordSet: Boolean(r.financePasswordHash),
       createdAt: r.createdAt,
       counts: { users: r._count.users, orders: r._count.orders, products: r._count.products },
     }));

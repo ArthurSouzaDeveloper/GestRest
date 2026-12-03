@@ -38,6 +38,7 @@ export interface RestaurantSummary {
   name: string;
   slug: string;
   active: boolean;
+  financePasswordSet: boolean;
   createdAt: string;
   counts: { users: number; orders: number; products: number };
 }
