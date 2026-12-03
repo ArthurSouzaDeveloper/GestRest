@@ -113,7 +113,7 @@ export default function Login() {
       {/* Painel lateral — só identidade, sem ilustração decorativa; escondido em telas
           pequenas pra não competir com o formulário no celular, onde a equipe também
           faz login. */}
-      <div className="relative hidden flex-1 flex-col justify-between overflow-hidden bg-ink p-12 md:flex">
+      <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-ink p-12 md:flex">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -126,22 +126,6 @@ export default function Login() {
         <div className="relative flex items-center gap-2.5">
           <BrandMark className="h-7 w-7" />
           <span className="text-[15px] font-semibold text-white">GestRest</span>
-        </div>
-        <div className="relative max-w-md">
-          <p className="text-[32px] font-semibold leading-[1.15] tracking-[-0.02em] text-white">
-            Da cozinha à mesa,
-            <br />
-            em tempo real.
-          </p>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#9AA6C2]">
-            Pedidos do salão e do site, produção, caixa e entregas na mesma tela, na hora em que acontecem.
-          </p>
-        </div>
-        <div className="relative flex gap-8 text-[13px] text-[#8B97B5]">
-          <span>Salão</span>
-          <span>Cozinha</span>
-          <span>Caixa</span>
-          <span>Entrega</span>
         </div>
       </div>
     </div>

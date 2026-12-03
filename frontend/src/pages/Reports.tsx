@@ -117,7 +117,6 @@ export default function Reports() {
     <div>
       <PageHeader
         title="Relatórios"
-        subtitle="Vendas do período, pelo dinheiro que entrou de fato"
         action={
           <button className="btn-secondary" onClick={exportCsv} disabled={!data}>
             Exportar CSV
