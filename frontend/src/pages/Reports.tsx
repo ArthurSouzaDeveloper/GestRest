@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import { brl } from '../lib/format';
 import { Card, EmptyState, PageHeader, SectionTitle, Spinner } from '../components/ui';
+import FinanceGate, { FinanceLockActions } from '../components/FinanceGate';
 import { orderTypeLabels, paymentMethodLabels } from '../components/ui';
 import type { OrderType, PaymentMethod } from '../types';
 
@@ -87,6 +88,14 @@ function Ranking({ rows, unit }: { rows: { name: string; quantity: number }[]; u
 }
 
 export default function Reports() {
+  return (
+    <FinanceGate title="Relatórios">
+      <ReportsContent />
+    </FinanceGate>
+  );
+}
+
+function ReportsContent() {
   const [from, setFrom] = useState(isoDay(-30));
   const [to, setTo] = useState(isoDay(0));
 
@@ -117,11 +126,13 @@ export default function Reports() {
     <div>
       <PageHeader
         title="Relatórios"
-        subtitle="Vendas do período, pelo dinheiro que entrou de fato"
         action={
-          <button className="btn-secondary" onClick={exportCsv} disabled={!data}>
-            Exportar CSV
-          </button>
+          <>
+            <FinanceLockActions />
+            <button className="btn-secondary" onClick={exportCsv} disabled={!data}>
+              Exportar CSV
+            </button>
+          </>
         }
       />
 

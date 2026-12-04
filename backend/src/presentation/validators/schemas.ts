@@ -469,3 +469,11 @@ export const customerLoginSchema = z
     cpf: cpfField,
   })
   .strict();
+
+// ── Senha do Financeiro (ver financeLock.service.ts) ──
+export const financeUnlockSchema = z.object({ password: z.string().min(1).max(200) });
+export const financePasswordSchema = z.object({
+  newPassword: z.string().min(1).max(200),
+  currentPassword: z.string().max(200).optional(),
+  loginPassword: z.string().max(200).optional(),
+});

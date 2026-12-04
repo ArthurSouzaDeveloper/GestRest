@@ -6,6 +6,7 @@ import orderRoutes from './order.routes';
 import productionRoutes from './production.routes';
 import publicOrderRoutes from './public.routes';
 import purchasingRoutes from './purchasing.routes';
+import financeLockRoutes from './financeLock.routes';
 import {
   auditRouter,
   customerRouter,
@@ -32,6 +33,7 @@ api.use('/dashboard', dashboardRouter);
 api.use('/users', userRouter);
 api.use('/customers', customerRouter);
 api.use('/purchasing', purchasingRoutes);
+api.use('/finance-lock', financeLockRoutes);
 api.use('/reports', reportsRouter);
 api.use('/audit', auditRouter);
 

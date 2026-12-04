@@ -3,6 +3,7 @@ import { ExpenseCategory, PurchaseStatus, Role } from '@prisma/client';
 import { asyncHandler } from '../../utils/http';
 import { authenticate, authorize } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate.middleware';
+import { requireFinanceUnlock } from '../middlewares/financeLock.middleware';
 import { purchaseService, supplierService } from '../../application/services/purchase.service';
 import { expenseService } from '../../application/services/expense.service';
 import {
@@ -111,7 +112,8 @@ router.post(
   }),
 );
 
-// ── Despesas e fluxo de caixa ──
+// ── Despesas e fluxo de caixa ── atrás da senha do Financeiro (financeLock.service.ts)
+router.use('/expenses', requireFinanceUnlock);
 router.get(
   '/expenses/cashflow',
   asyncHandler(async (req, res) => {

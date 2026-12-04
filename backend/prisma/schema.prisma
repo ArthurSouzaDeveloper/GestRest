@@ -125,6 +125,9 @@ enum AuditAction {
   REFRESH_TOKEN_REUSE_DETECTED // Reuso de refresh token já revogado — sinal de possível roubo de token (achado de auditoria QA), derruba todas as sessões do usuário
   PRINTER_AGENT_KEY_GENERATED // ADMIN gerou/regenerou a chave de acesso da ponte de impressão local
   ONLINE_ORDERS_PAUSE_CHANGED // ADMIN/MANAGER pausou ou retomou os pedidos online pelo painel
+  FINANCE_PASSWORD_CHANGED // Senha do Financeiro criada ou trocada pelo painel
+  FINANCE_PASSWORD_RESET // Superadmin apagou a senha do Financeiro (dono esqueceu)
+  FINANCE_UNLOCK_FAILED // Senha do Financeiro errada
 }
 
 // Tipo de movimentação de estoque de insumo. O sinal aplicado à quantidade é derivado
@@ -218,6 +221,13 @@ model Restaurant {
   // branding.service.ts#updateMenuPhotos. Array vazio = nenhuma foto configurada ainda
   // (nesse caso o site cai de volta no comportamento antigo, navegação interativa só).
   menuPhotoUrls String[] @default([])
+
+  // Senha própria do Financeiro (pedido do dono, 03/12/2026): a equipe trabalha logada no
+  // perfil dele, então a senha de login não protege nada. Hash bcrypt; null = ainda não
+  // criada. financePasswordSetAt entra no token de desbloqueio, então trocar ou apagar a
+  // senha invalida na hora todo desbloqueio em aberto. Ver financeLock.service.ts.
+  financePasswordHash  String?
+  financePasswordSetAt DateTime?
 
   // Aceite automático de pedidos online (delivery/retirada): quando true, o pedido já
   // nasce aberto (OPEN) em vez de aguardar aceite manual (PENDING) — ver

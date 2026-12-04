@@ -7,7 +7,7 @@ import {
   useState,
   ReactNode,
 } from 'react';
-import api, { setAccessToken } from '../lib/api';
+import api, { setAccessToken, setFinanceToken } from '../lib/api';
 import type { Role, User } from '../types';
 
 interface AuthState {
@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await api.post('/auth/logout').catch(() => undefined);
     setAccessToken(null);
+    setFinanceToken(null);
     setUser(null);
   }, []);
 

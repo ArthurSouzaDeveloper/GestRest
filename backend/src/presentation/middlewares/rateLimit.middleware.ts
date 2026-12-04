@@ -60,3 +60,13 @@ export const customerLookupLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Muitas tentativas. Tente novamente em alguns minutos.' } },
 });
+
+// Senha do Financeiro — pode ser um PIN curto, então o limite é o que segura tentativa
+// em sequência no computador do restaurante. Errou 10 vezes, espera 15 minutos.
+export const financeUnlockLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Muitas tentativas. Tente de novo em 15 minutos.' } },
+});

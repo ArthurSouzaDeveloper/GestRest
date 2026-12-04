@@ -12,6 +12,8 @@ import { recipeService } from '../../application/services/recipe.service';
 import { auditService } from '../../application/services/audit.service';
 import { superadminService } from '../../application/services/superadmin.service';
 import { brandingService } from '../../application/services/branding.service';
+import { financeLockService } from '../../application/services/financeLock.service';
+import { requireFinanceUnlock } from '../middlewares/financeLock.middleware';
 import { AppError } from '../../utils/errors';
 import {
   brandingColorSchema,
@@ -78,6 +80,9 @@ export const reportsRouter = Router();
 reportsRouter.use(authenticate, authorize(Role.ADMIN, Role.MANAGER));
 reportsRouter.get(
   '/sales',
+  // Faturamento: mesma senha do Financeiro (financeLock.service.ts). O /cmv fica de fora,
+  // é custo de receita e alimenta a tela de Custos.
+  requireFinanceUnlock,
   asyncHandler(async (req, res) => {
     const from = parseDate(req.query.from) ?? defaultReportFrom();
     const to = parseDate(req.query.to, 'end') ?? new Date();
@@ -199,6 +204,14 @@ superadminRouter.delete(
     await superadminService.removeRestaurant(req.params.id, { userId: req.user!.sub, ip: req.ip });
     res.status(204).end();
   }),
+);
+
+// O dono esqueceu a senha do Financeiro: apaga, e ele cria outra no próximo acesso.
+superadminRouter.post(
+  '/restaurants/:id/finance-password/reset',
+  asyncHandler(async (req, res) =>
+    res.json(await financeLockService.reset(req.params.id, { userId: req.user!.sub, ip: req.ip })),
+  ),
 );
 
 // ── Identidade visual (cor + logo) do site público — só o superadmin mexe aqui, pedido

@@ -79,6 +79,9 @@ const ACTION_LABELS: Record<string, string> = {
   REFRESH_TOKEN_REUSE_DETECTED: 'Sessão suspeita derrubada',
   PRINTER_AGENT_KEY_GENERATED: 'Chave de impressão gerada',
   ONLINE_ORDERS_PAUSE_CHANGED: 'Pedidos online pausados/retomados',
+  FINANCE_PASSWORD_CHANGED: 'Senha do Financeiro alterada',
+  FINANCE_PASSWORD_RESET: 'Senha do Financeiro apagada',
+  FINANCE_UNLOCK_FAILED: 'Senha do Financeiro errada',
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
