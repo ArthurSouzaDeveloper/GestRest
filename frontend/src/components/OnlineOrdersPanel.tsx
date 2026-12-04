@@ -88,12 +88,12 @@ export function OnlineOrdersPanel({
   });
 
   // Entrega e retirada chegam em duas consultas separadas; juntar uma atrás da outra deixava
-  // todas as entregas na frente das retiradas. A cozinha atende por ordem de chegada, sem
-  // olhar o tipo: mais antigo primeiro (pedido do dono).
-  const byArrival = (a: Order, b: Order) => a.openedAt.localeCompare(b.openedAt) || a.number - b.number;
+  // todas as entregas na frente das retiradas. A cozinha atende na ordem do número do
+  // pedido, sem olhar o tipo: #1, #2, #3... (pedido do dono).
+  const byNumber = (a: Order, b: Order) => a.number - b.number;
   const orders = [...deliveryOrders, ...pickupOrders]
     .filter((o) => o.status !== 'PAID' && o.status !== 'CANCELLED' && (canAccept || o.status !== 'PENDING'))
-    .sort(byArrival);
+    .sort(byNumber);
   const pending = orders.filter((o) => o.status === 'PENDING');
   // "Em preparo" (pendente de aceite + em produção) fica separado de "Prontos" (todos os
   // itens concluídos, só falta entregar/retirar) — antes ficavam todos juntos na mesma
@@ -101,13 +101,13 @@ export function OnlineOrdersPanel({
   // atrapalhava a visão de quem só quer ver o que ainda está sendo preparado.
   const preparing = orders.filter((o) => o.status === 'OPEN' || o.status === 'IN_PRODUCTION');
   const ready = orders.filter((o) => o.status === 'READY_FOR_PAYMENT');
-  const history = [...deliveryHistory, ...pickupHistory].sort((a, b) => byArrival(b, a));
+  const history = [...deliveryHistory, ...pickupHistory].sort((a, b) => byNumber(b, a));
   // Concluídos = já entregues/retirados (pagos). Só pra quem pode reimprimir: a aba existe
   // pra achar um pedido antigo e mandar pra impressora de novo.
   const done = canReprint
     ? [...deliveryOrders, ...pickupOrders]
         .filter((o) => o.status === 'PAID')
-        .sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+        .sort((a, b) => byNumber(b, a))
     : [];
 
   const refresh = () => {
