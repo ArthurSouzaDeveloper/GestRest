@@ -125,7 +125,7 @@ export default function Audit() {
 
   return (
     <div>
-      <PageHeader title="Auditoria" subtitle="Tudo que a equipe fez no sistema, por período, ação e pessoa" />
+      <PageHeader title="Auditoria" />
 
       <Card className="mb-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

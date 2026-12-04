@@ -1,30 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../lib/api';
-import { brl, minutesSince, time } from '../lib/format';
-import { EmptyState, PageHeader, Skeleton, orderStatusLabels, orderTypeLabels } from '../components/ui';
+import { brl, time } from '../lib/format';
+import { EmptyState, PageHeader, Skeleton, orderTypeLabels } from '../components/ui';
 import { useRealtime } from '../hooks/useRealtime';
 import { OnlineOrdersCard } from '../components/OnlineOrdersPauseControl';
-import type { DashboardSummary, Ingredient, Order, Product } from '../types';
+import type { DashboardSummary, Order } from '../types';
 
 /**
  * Visão geral do restaurante. Tudo aqui sai de dados reais que o sistema já tem:
  *  - /dashboard  → faturamento, mesas, itens em produção, mais vendidos
- *  - /orders     → pedidos em andamento, atrasados e atividade recente
- *  - /catalog    → insumos em falta e produtos indisponíveis
+ *  - /orders     → contagem do que está em andamento e atividade recente
+ * A lista de pedidos em andamento e o painel de alertas saíram a pedido do dono: a
+ * situação de cada pedido só muda quando alguém mexe no painel, então os dois davam
+ * a impressão de estar defasados.
  * Nenhum indicador é estimado. O que o sistema ainda não registra (custo, CMV, despesas,
  * estoque com quantidade) não aparece — entra quando o módulo existir.
  */
 
 const ACTIVE_STATUSES = new Set(['PENDING', 'OPEN', 'IN_PRODUCTION', 'READY_FOR_PAYMENT']);
-
-function isLate(o: Order, now: number): boolean {
-  if (!o.estimatedReadyAt || !ACTIVE_STATUSES.has(o.status)) return false;
-  const allDone = o.items.length > 0 && o.items.every((i) => i.status === 'DONE' || i.status === 'CANCELLED');
-  return !allDone && new Date(o.estimatedReadyAt).getTime() < now;
-}
 
 function orderWho(o: Order): string {
   if (o.orderType === 'DINE_IN') return o.table ? `Mesa ${o.table.number}` : 'Salão';
@@ -74,16 +70,6 @@ function PanelLink({ to, children }: { to: string; children: React.ReactNode }) 
   );
 }
 
-const STATUS_BADGE: Record<string, string> = {
-  PENDING: 'badge-warning',
-  OPEN: 'badge-neutral',
-  IN_PRODUCTION: 'badge-info',
-  READY_FOR_PAYMENT: 'badge-success',
-  PAID: 'badge-neutral',
-  CANCELLED: 'badge-danger',
-};
-
-type Alert = { tone: 'danger' | 'warning' | 'neutral'; title: string; detail: string; to: string };
 
 export default function Dashboard() {
   useRealtime(['dashboard'], [['dashboard'], ['dashboard-orders']]);
@@ -97,77 +83,10 @@ export default function Dashboard() {
     queryFn: async () => (await api.get<Order[]>('/orders', { params: { take: 40 } })).data,
     refetchInterval: 15000,
   });
-  const ingredients = useQuery({
-    queryKey: ['ingredients'],
-    queryFn: async () => (await api.get<Ingredient[]>('/catalog/ingredients')).data,
-  });
-  const products = useQuery({
-    queryKey: ['products'],
-    queryFn: async () => (await api.get<Product[]>('/catalog/products')).data,
-  });
-  // Insumo no mínimo é coisa de reposição, diferente de "em falta" (que tira do cardápio).
-  const lowStock = useQuery({
-    queryKey: ['stock', 'low'],
-    queryFn: async () =>
-      (await api.get<{ id: string; name: string }[]>('/catalog/stock', { params: { low: 'true' } })).data,
-  });
-
   const data = summary.data;
-  const now = Date.now();
   const list = orders.data ?? [];
   const active = list.filter((o) => ACTIVE_STATUSES.has(o.status));
   const pending = active.filter((o) => o.status === 'PENDING');
-  const late = active.filter((o) => isLate(o, now));
-  const outOfStock = (ingredients.data ?? []).filter((i) => !i.inStock);
-  const unavailable = (products.data ?? []).filter((p) => !p.available);
-
-  const alerts: Alert[] = [];
-  if (late.length > 0)
-    alerts.push({
-      tone: 'danger',
-      title: `${late.length} ${late.length === 1 ? 'pedido passou' : 'pedidos passaram'} do horário prometido`,
-      detail: late
-        .slice(0, 4)
-        .map((o) => `#${o.number}`)
-        .join(', '),
-      to: '/cozinha',
-    });
-  if (pending.length > 0)
-    alerts.push({
-      tone: 'warning',
-      title: `${pending.length} ${pending.length === 1 ? 'pedido online aguardando' : 'pedidos online aguardando'} aceite`,
-      detail: 'O cliente só recebe a previsão depois do aceite.',
-      to: '/cozinha',
-    });
-  if (outOfStock.length > 0)
-    alerts.push({
-      tone: 'neutral',
-      title: `${outOfStock.length} ${outOfStock.length === 1 ? 'insumo em falta' : 'insumos em falta'}`,
-      detail: outOfStock
-        .slice(0, 4)
-        .map((i) => i.name)
-        .join(', '),
-      to: '/produtos',
-    });
-  const low = lowStock.data ?? [];
-  if (low.length > 0)
-    alerts.push({
-      tone: 'warning',
-      title: `${low.length} ${low.length === 1 ? 'insumo está' : 'insumos estão'} no mínimo`,
-      detail: low
-        .slice(0, 4)
-        .map((i) => i.name)
-        .join(', '),
-      to: '/compras',
-    });
-  if (unavailable.length > 0)
-    alerts.push({
-      tone: 'neutral',
-      title: `${unavailable.length} ${unavailable.length === 1 ? 'produto fora' : 'produtos fora'} do cardápio`,
-      detail: 'Marcados como indisponíveis no cadastro.',
-      to: '/produtos',
-    });
-
   // Atividade: chegada e pagamento/cancelamento dos pedidos mais recentes.
   type Ev = { at: string; text: string; sub: string; tone: 'neutral' | 'success' | 'danger' };
   const events: Ev[] = [];
@@ -236,7 +155,7 @@ export default function Dashboard() {
         {/* Coluna principal */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
           <Panel title="Agora na operação" action={<PanelLink to="/cozinha">Abrir cozinha</PanelLink>} flush>
-            <div className="grid grid-cols-2 border-b border-line sm:grid-cols-4 sm:divide-x sm:divide-line">
+            <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x sm:divide-line">
               <OpStat label="Aguardando aceite" value={pending.length} tone={pending.length > 0 ? 'warning' : undefined} />
               <OpStat
                 label="Itens em produção"
@@ -249,52 +168,6 @@ export default function Dashboard() {
                 extra={data && tablesTotal > 0 ? <TablesBar t={data.tables} total={tablesTotal} /> : null}
               />
               <OpStat label="Preparo médio" value={data ? `${data.avgPrepMin} min` : null} hint={data ? `Itens concluídos · ${data.rankingDays} dias` : undefined} />
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="table-pro min-w-[640px]">
-                <thead>
-                  <tr>
-                    <th className="w-16">Pedido</th>
-                    <th>Canal</th>
-                    <th>Cliente / mesa</th>
-                    <th>Situação</th>
-                    <th className="text-right">Total</th>
-                    <th className="w-24 text-right">Há</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {active.slice(0, 8).map((o) => {
-                    const lateNow = isLate(o, now);
-                    return (
-                      <tr key={o.id}>
-                        <td className="num font-medium text-gray-900">#{o.number}</td>
-                        <td className="text-gray-600">{orderTypeLabels[o.orderType]}</td>
-                        <td className="max-w-[220px] truncate">{orderWho(o)}</td>
-                        <td>
-                          <span className={lateNow ? 'badge-danger' : STATUS_BADGE[o.status]}>
-                            {lateNow ? 'Atrasado' : orderStatusLabels[o.status]}
-                          </span>
-                        </td>
-                        <td className="num text-right">{brl(o.totals.total)}</td>
-                        <td className={clsx('num text-right', lateNow ? 'font-medium text-red-700' : 'text-gray-500')}>
-                          {minutesSince(o.openedAt)} min
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {orders.isSuccess && active.length === 0 && (
-                <EmptyState title="Nenhum pedido em andamento">Os pedidos do salão e do site aparecem aqui.</EmptyState>
-              )}
-              {orders.isLoading && (
-                <div className="space-y-3 p-4">
-                  {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="h-5 w-full" />
-                  ))}
-                </div>
-              )}
             </div>
           </Panel>
 
@@ -323,34 +196,6 @@ export default function Dashboard() {
 
         {/* Coluna lateral */}
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
-          <Panel title="Precisa de atenção" flush>
-            {alerts.length === 0 ? (
-              <div className="flex items-center gap-2.5 px-4 py-4 text-sm text-gray-600">
-                <CheckCircle2 size={16} className="text-green-600" />
-                Nada pendente agora.
-              </div>
-            ) : (
-              <ul className="divide-y divide-line">
-                {alerts.map((a) => (
-                  <li key={a.title}>
-                    <Link to={a.to} className="flex gap-3 px-4 py-3 hover:bg-gray-50">
-                      <span
-                        className={clsx(
-                          'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                          a.tone === 'danger' ? 'bg-red-500' : a.tone === 'warning' ? 'bg-yellow-500' : 'bg-gray-400',
-                        )}
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium text-gray-900">{a.title}</span>
-                        <span className="block truncate text-[13px] text-gray-500">{a.detail}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
           <Panel title={`Mais vendidos · ${data?.rankingDays ?? 30} dias`} action={<PanelLink to="/relatorios">Relatórios</PanelLink>}>
             {data && data.topProducts.length === 0 && <p className="text-sm text-gray-500">Sem vendas registradas ainda.</p>}
             <ol className="space-y-3">
