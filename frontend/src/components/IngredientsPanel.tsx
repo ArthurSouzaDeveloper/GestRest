@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import api, { apiError } from '../lib/api';
@@ -48,10 +48,7 @@ export function IngredientsPanel({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="max-w-xl text-sm text-gray-500">
-          Marcar um insumo em falta tira do cardápio (ou vende "sem ele") tudo que depende dele.
-        </p>
+      <div className="mb-3 flex items-center justify-end gap-2">
         <button className="btn-secondary btn-sm" onClick={() => setEditing('new')}>
           <Plus size={14} /> Novo insumo
         </button>
@@ -165,6 +162,8 @@ function IngredientForm({
   const [filter, setFilter] = useState('');
   const [onlyLinked, setOnlyLinked] = useState(!!ingredient);
   const [error, setError] = useState('');
+  const [nameMissing, setNameMissing] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const categoryName = (id?: string) => categories.find((c) => c.id === id)?.name ?? 'Todas as categorias';
 
@@ -257,6 +256,19 @@ function IngredientForm({
 
   const total = productIds.size + additionalIds.size;
 
+  // O nome fica no alto do modal; com a lista rolada ele some da tela. Em vez de deixar o
+  // Salvar apagado sem dizer por quê, o clique leva até o campo e aponta o que falta.
+  const trySave = () => {
+    if (name.trim().length < 2) {
+      setNameMissing(true);
+      setError('');
+      nameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nameRef.current?.focus();
+      return;
+    }
+    save.mutate();
+  };
+
   return (
     <Modal open onClose={onClose} title={ingredient ? 'Editar insumo' : 'Novo insumo'} wide>
       <div className="space-y-3">
@@ -264,10 +276,15 @@ function IngredientForm({
           <label className="label">Nome do insumo</label>
           <div className="flex gap-2">
             <input
-              className="input"
+              ref={nameRef}
+              className={`input ${nameMissing ? '!border-red-500 ring-2 ring-red-100' : ''}`}
               placeholder="Ex.: Laranja"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              aria-invalid={nameMissing}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (e.target.value.trim().length >= 2) setNameMissing(false);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && name.trim().length >= 2) autoMark(name);
               }}
@@ -281,6 +298,7 @@ function IngredientForm({
               Marcar pelo nome
             </button>
           </div>
+          {nameMissing && <p className="mt-1 text-sm text-red-600">Falta o nome do insumo</p>}
           {suggestions.length > 0 && (
             <div className="mt-2">
               <div className="flex flex-wrap gap-1.5">
@@ -295,6 +313,7 @@ function IngredientForm({
                     }`}
                     onClick={() => {
                       setName(s.name);
+                      setNameMissing(false);
                       autoMark(s.name);
                     }}
                   >
@@ -392,7 +411,7 @@ function IngredientForm({
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center justify-between gap-2 border-t border-line bg-white px-5 py-3">
           {ingredient ? (
             <button
               className="btn-secondary text-red-600"
@@ -408,7 +427,7 @@ function IngredientForm({
           )}
           <div className="flex gap-2">
             <button className="btn-secondary" onClick={onClose}>Cancelar</button>
-            <button className="btn-primary" disabled={save.isPending || name.trim().length < 2} onClick={() => save.mutate()}>
+            <button className="btn-primary" disabled={save.isPending} onClick={trySave}>
               Salvar
             </button>
           </div>
