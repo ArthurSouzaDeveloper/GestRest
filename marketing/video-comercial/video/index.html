@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>GestRest — vídeo comercial</title>
+<style>
+  @font-face { font-family: 'Geist'; src: url('fontes/geist-latin.woff2') format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: #050814; overflow: hidden; }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    font-family: 'Geist', system-ui, sans-serif; color: #fff;
+    background: radial-gradient(1400px 900px at 50% 40%, #0E1A3A 0%, #081024 55%, #04070F 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+  .abs { position: absolute; left: 0; top: 0; }
+  .layer { position: absolute; inset: 0; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+  .grain { position: absolute; inset: 0; opacity: .035; pointer-events: none; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+  .persp { position: absolute; inset: 0; perspective: 2600px; }
+  .win { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 14px; overflow: hidden;
+    background: #F6F5F1; box-shadow: 0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+  .win img.st { position: absolute; left: 0; top: 0; display: block; }
+  .spot { position: absolute; border-radius: 12px; box-shadow: 0 0 0 4000px rgba(5,10,26,.62), 0 0 0 2px rgba(147,180,245,.95), 0 0 40px 6px rgba(80,130,255,.35); pointer-events: none; }
+  .cursor { position: absolute; width: 26px; height: 26px; margin: -3px 0 0 -5px; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+  .ripple { position: absolute; border-radius: 50%; border: 3px solid rgba(30,58,138,.9); background: rgba(59,103,214,.18); pointer-events: none; }
+  .count { position: absolute; font-family: 'Geist', sans-serif; font-feature-settings: 'tnum' 1; white-space: nowrap; letter-spacing: -0.01em; }
+  .wipe { position: absolute; background: #fff; }
+  .phone { position: absolute; width: 410px; height: 852px; border-radius: 62px; background: #0A0D16; padding: 14px;
+    box-sizing: border-box; box-shadow: 0 50px 120px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.12), 0 0 0 1px rgba(255,255,255,.05); }
+  .phone .scr { position: relative; width: 382px; height: 824px; border-radius: 50px; overflow: hidden; background: #F5F0F8; }
+  .phone .scr img { position: absolute; left: 0; top: 0; width: 382px; }
+  .phone .notch { position: absolute; left: 50%; top: 24px; width: 110px; height: 32px; margin-left: -55px; border-radius: 20px; background: #000; z-index: 5; }
+  .tap { position: absolute; border-radius: 50%; background: rgba(255,255,255,.55); border: 2px solid rgba(117,15,148,.6); pointer-events: none; }
+  .txt { position: absolute; font-weight: 600; letter-spacing: -0.03em; line-height: 1.04; white-space: nowrap; }
+  .txt .w { display: inline-block; will-change: transform; }
+  .eyebrow { position: absolute; font-size: 17px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #93B4F5; }
+  .demo { position: absolute; right: 44px; bottom: 30px; font-size: 15px; color: rgba(255,255,255,.42); letter-spacing: .01em; }
+  .toast { position: absolute; padding: 16px 22px; border-radius: 14px; background: rgba(255,255,255,.96); color: #111827;
+    font-size: 22px; font-weight: 600; box-shadow: 0 20px 50px rgba(0,0,0,.45); display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+  .toast i { width: 12px; height: 12px; border-radius: 50%; background: #F59E0B; display: inline-block; }
+  .frag { position: absolute; overflow: hidden; border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .frag img { position: absolute; left: 0; top: 0; }
+  .sweep { position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.22) 50%, transparent 58%); mix-blend-mode: screen; pointer-events: none; }
+  .stagecard { position: absolute; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .stagecard img { position: absolute; left: 0; top: 0; }
+  .label { position: absolute; font-size: 20px; font-weight: 600; color: rgba(255,255,255,.9); letter-spacing: -0.01em; text-align: center; }
+  .dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #93B4F5; box-shadow: 0 0 24px 8px rgba(120,160,255,.6); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="cenas.js"></script>
+</body>
+</html>

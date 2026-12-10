@@ -1,0 +1,5 @@
+# telas capturadas (ficam na pasta do projeto, não no repositório) e saídas de render
+video/telas
+*.mp4
+*.wav
+quadros/
