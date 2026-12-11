@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import FinanceGate, { FinanceLockActions } from '../components/FinanceGate';
 import api, { apiError } from '../lib/api';
 import { brl } from '../lib/format';
 import { Card, Modal, PageHeader, Spinner } from '../components/ui';
@@ -294,7 +295,7 @@ function RecipeEditor({
   );
 }
 
-export default function Custos() {
+function CustosContent() {
   const [from, setFrom] = useState(isoDay(-30));
   const [to, setTo] = useState(isoDay(0));
   const [search, setSearch] = useState('');
@@ -326,7 +327,14 @@ export default function Custos() {
 
   return (
     <div>
-      <PageHeader title="Custos e CMV" />
+      <PageHeader
+        title="Custos e CMV"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <FinanceLockActions />
+          </div>
+        }
+      />
 
       <Card className="mb-4">
         <div className="flex flex-wrap items-end gap-2">
@@ -349,20 +357,15 @@ export default function Custos() {
             <Card>
               <div className="text-xs uppercase text-gray-500">Vendido</div>
               <div className="text-xl font-semibold">{brl(cmv.soldValue)}</div>
-              <div className="text-xs text-gray-500">pedidos pagos no período</div>
             </Card>
             <Card>
               <div className="text-xs uppercase text-gray-500">Custo da mercadoria</div>
               <div className="text-xl font-semibold">{brl(cmv.cost)}</div>
-              <div className="text-xs text-gray-500">só do que tem custo cadastrado</div>
             </Card>
             <Card>
               <div className="text-xs uppercase text-gray-500">CMV</div>
               <div className="text-xl font-semibold">
                 {cmv.cmvPercent !== null ? pct(cmv.cmvPercent) : '—'}
-              </div>
-              <div className="text-xs text-gray-500">
-                sobre o que tem custo conhecido
               </div>
             </Card>
             <Card>
@@ -381,10 +384,6 @@ export default function Custos() {
           {cmv.coverage.percent < 100 && cmv.coverage.missing.length > 0 && (
             <Card className="mb-4 border-l-4 border-l-amber-500">
               <h2 className="mb-1 font-medium">Falta cadastrar o custo destes</h2>
-              <p className="mb-2 text-xs text-gray-500">
-                Eles ficaram de fora da conta — não entraram como custo zero. Enquanto a cobertura
-                não subir, o CMV acima vale só para a parte coberta.
-              </p>
               <div className="flex flex-wrap gap-2">
                 {cmv.coverage.missing.map((item) => {
                   const id = byName.get(item.name);
@@ -441,5 +440,14 @@ export default function Custos() {
         <RecipeEditor productId={editing} stock={stock} onClose={() => setEditing(null)} />
       )}
     </div>
+  );
+}
+
+/** Custo, valor vendido e CMV: atrás da senha do Financeiro (pedido do dono, 11/12/2026). */
+export default function Custos() {
+  return (
+    <FinanceGate title="Custos e CMV">
+      <CustosContent />
+    </FinanceGate>
   );
 }

@@ -17,7 +17,7 @@ import { Card, Modal, PageHeader, Spinner } from './ui';
 const IDLE_MS = 5 * 60 * 1000;
 const MIN_LENGTH = 4;
 /** Dados que só aparecem desbloqueados: sai do cache ao trancar pra não reaparecer. */
-const LOCKED_QUERIES = [['cashflow'], ['expenses'], ['sales']];
+const LOCKED_QUERIES = [['cashflow'], ['expenses'], ['sales'], ['cmv']];
 
 function useFinanceToken() {
   const [token, setToken] = useState(getFinanceToken());

@@ -9,11 +9,9 @@ export const customerService = {
   /**
    * Lista de clientes do painel. Antes devolvia só nome/telefone de todo mundo, sem busca
    * e sem nada sobre o cliente — e nenhuma tela chamava isso (ver auditoria de
-   * arquitetura). Agora cada linha vem com quantos pedidos pagou, quanto gastou e quando
-   * foi a última vez, que é o que faz a lista valer alguma coisa pro dono.
-   *
-   * Faturamento por cliente vem de Payment (dinheiro recebido), mesma origem do relatório,
-   * pra os dois números nunca discordarem.
+   * arquitetura). Agora cada linha vem com quantos pedidos pagou e quando foi a última vez.
+   * Quanto cada cliente gastou saiu (pedido do dono, 11/12/2026): somado, é faturamento,
+   * e faturamento só aparece atrás da senha do Financeiro.
    */
   async list(tenantId: string, params: { search?: string; take?: number } = {}) {
     const search = params.search?.trim();
@@ -44,25 +42,12 @@ export const customerService = {
     if (customers.length === 0) return [];
 
     const ids = customers.map((c) => c.id);
-    const [orderStats, paymentRows] = await Promise.all([
-      prisma.order.groupBy({
-        by: ['customerId'],
-        _count: true,
-        _max: { closedAt: true },
-        where: { restaurantId: tenantId, customerId: { in: ids }, status: OrderStatus.PAID },
-      }),
-      prisma.payment.findMany({
-        where: { restaurantId: tenantId, order: { customerId: { in: ids } } },
-        select: { amount: true, order: { select: { customerId: true } } },
-      }),
-    ]);
-
-    const spent = new Map<string, number>();
-    for (const row of paymentRows) {
-      const customerId = row.order.customerId;
-      if (!customerId) continue;
-      spent.set(customerId, (spent.get(customerId) ?? 0) + Number(row.amount));
-    }
+    const orderStats = await prisma.order.groupBy({
+      by: ['customerId'],
+      _count: true,
+      _max: { closedAt: true },
+      where: { restaurantId: tenantId, customerId: { in: ids }, status: OrderStatus.PAID },
+    });
 
     return customers.map((customer) => {
       const stats = orderStats.find((s) => s.customerId === customer.id);
@@ -70,7 +55,6 @@ export const customerService = {
         ...customer,
         orders: stats?._count ?? 0,
         lastOrderAt: stats?._max.closedAt ?? null,
-        totalSpent: Math.round((spent.get(customer.id) ?? 0) * 100) / 100,
       };
     });
   },
