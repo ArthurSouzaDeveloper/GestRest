@@ -12,9 +12,11 @@
  *
  * Os 6 preços que ficaram ilegíveis na foto foram confirmados pelo dono em 10/12/2026:
  * pastel de Frango e de Lombo R$15, Manga e Melancia com leite R$15, Salada de Frutas com
- * leite R$18,50 (não muda) e mini pizza doce Sensação R$16. Itens com `price: null` seriam
- * PULADOS e listados no fim para conferir com o dono (hoje não há nenhum). No fim também sai a lista do que está à venda nessas
- * categorias e não aparece no cardápio novo (fica com o preço de hoje).
+ * leite R$18,50 (não muda) e mini pizza doce Sensação R$16 — nenhum item fica de fora.
+ *
+ * No fim sai a lista do que está à venda nessas categorias e não aparece no cardápio novo
+ * (fica com o preço de hoje). Os 3 itens riscados pelo dono saem por outro script:
+ * remove-itens-fora-cardapio-dez-2026-rei-do-suco.ts.
  *
  * Uso:
  *   node dist/scripts/update-prices-cardapio-dez-2026-rei-do-suco.js --slug=rei-do-suco --dry-run
