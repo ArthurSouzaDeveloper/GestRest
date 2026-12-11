@@ -6,8 +6,8 @@ import { lastClosingKey } from './deliveryHours';
 
 /** Recado padrão do site quando o restaurante pausa os pedidos sem escrever motivo. */
 export const ONLINE_ORDERS_PAUSED_MESSAGE = 'Este restaurante não está aceitando pedidos online no momento.';
-export const DELIVERY_PAUSED_MESSAGE = 'Entregas pausadas no momento.';
-export const PICKUP_PAUSED_MESSAGE = 'Retiradas pausadas no momento.';
+export const DELIVERY_PAUSED_MESSAGE = 'Entregas indisponíveis no momento.';
+export const PICKUP_PAUSED_MESSAGE = 'Retiradas indisponíveis no momento.';
 
 export type PauseKind = 'delivery' | 'pickup';
 export const PAUSE_KINDS: readonly PauseKind[] = ['delivery', 'pickup'];
@@ -22,9 +22,9 @@ export function pausedMessage(reason: string | null | undefined): string {
   return withReason(ONLINE_ORDERS_PAUSED_MESSAGE, reason);
 }
 
-/** Texto que o cliente vê quando só um tipo está pausado. */
-export function kindPausedMessage(kind: PauseKind, reason: string | null | undefined): string {
-  return withReason(kind === 'delivery' ? DELIVERY_PAUSED_MESSAGE : PICKUP_PAUSED_MESSAGE, reason);
+/** Texto que o cliente vê quando só um tipo está pausado: frase fixa, sem recado (pedido do Arthur, 10/12/2026). */
+export function kindPausedMessage(kind: PauseKind): string {
+  return kind === 'delivery' ? DELIVERY_PAUSED_MESSAGE : PICKUP_PAUSED_MESSAGE;
 }
 
 export const pauseSelect = {
@@ -84,9 +84,9 @@ export function publicPauseView(r: PauseRow) {
   const all = r.deliveryPaused && r.pickupPaused;
   return {
     deliveryPaused: r.deliveryPaused,
-    deliveryPausedMessage: r.deliveryPaused ? kindPausedMessage('delivery', r.deliveryPausedReason) : null,
+    deliveryPausedMessage: r.deliveryPaused ? kindPausedMessage('delivery') : null,
     pickupPaused: r.pickupPaused,
-    pickupPausedMessage: r.pickupPaused ? kindPausedMessage('pickup', r.pickupPausedReason) : null,
+    pickupPausedMessage: r.pickupPaused ? kindPausedMessage('pickup') : null,
     // Site antigo em cache só entende "tudo pausado".
     onlineOrdersPaused: all,
     onlineOrdersPausedReason: all ? r.deliveryPausedReason ?? r.pickupPausedReason : null,
@@ -96,8 +96,8 @@ export function publicPauseView(r: PauseRow) {
 /** Recado de recusa pra um pedido novo desse tipo, ou null se o tipo está aberto. */
 export function pauseRefusal(r: PauseRow, orderType: 'DELIVERY' | 'PICKUP'): string | null {
   if (r.deliveryPaused && r.pickupPaused) return pausedMessage(r.deliveryPausedReason ?? r.pickupPausedReason);
-  if (orderType === 'DELIVERY' && r.deliveryPaused) return kindPausedMessage('delivery', r.deliveryPausedReason);
-  if (orderType === 'PICKUP' && r.pickupPaused) return kindPausedMessage('pickup', r.pickupPausedReason);
+  if (orderType === 'DELIVERY' && r.deliveryPaused) return kindPausedMessage('delivery');
+  if (orderType === 'PICKUP' && r.pickupPaused) return kindPausedMessage('pickup');
   return null;
 }
 

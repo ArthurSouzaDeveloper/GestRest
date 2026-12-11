@@ -71,7 +71,8 @@ const DIALOG_TITLE: Record<PauseTarget, string> = {
   pickup: 'Pausar retiradas?',
 };
 
-/** Confirmação de pausa com recado opcional pro cliente. */
+/** Confirmação de pausa. Recado pro cliente só ao pausar tudo; pausando um tipo, o site mostra
+ * só "Entregas/Retiradas indisponíveis no momento." (pedido do Arthur, 10/12/2026). */
 function PauseDialog({
   target,
   onClose,
@@ -88,19 +89,23 @@ function PauseDialog({
   const [reason, setReason] = useState('');
   return (
     <Modal open={target !== null} onClose={onClose} title={target ? DIALOG_TITLE[target] : ''}>
-      <label className="label" htmlFor="pause-reason">
-        Recado pro cliente (opcional)
-      </label>
-      <input
-        id="pause-reason"
-        className="input"
-        maxLength={200}
-        placeholder={target === 'delivery' ? 'Ex.: Sem motoboy agora, só retirada.' : 'Ex.: Estamos sem energia, voltamos em breve.'}
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
+      {target === 'all' && (
+        <>
+          <label className="label" htmlFor="pause-reason">
+            Recado pro cliente (opcional)
+          </label>
+          <input
+            id="pause-reason"
+            className="input"
+            maxLength={200}
+            placeholder="Ex.: Estamos sem energia, voltamos em breve."
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </>
+      )}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className={`${target === 'all' ? 'mt-5' : ''} flex justify-end gap-2`}>
         <button className="btn-secondary" onClick={onClose}>
           Cancelar
         </button>
@@ -121,7 +126,7 @@ function PauseDialog({
 }
 
 const pauseBody = (target: PauseTarget, reason: string | null): PauseBody =>
-  target === 'all' ? { paused: true, reason } : { [target]: true, reason };
+  target === 'all' ? { paused: true, reason } : { [target]: true };
 
 /**
  * Atalhos fora do Dashboard: "button" no cabeçalho (só quando aberto) e "banner" logo abaixo

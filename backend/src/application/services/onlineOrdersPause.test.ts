@@ -92,7 +92,7 @@ describe('pausa separada de entrega e retirada', () => {
     expect(s.paused).toBe(false);
 
     const r = await row();
-    expect(pauseRefusal(r, 'DELIVERY')).toBe('Entregas pausadas no momento. Sem motoboy.');
+    expect(pauseRefusal(r, 'DELIVERY')).toBe('Entregas indisponíveis no momento.');
     expect(pauseRefusal(r, 'PICKUP')).toBeNull();
     expect(publicPauseView(r)).toMatchObject({ deliveryPaused: true, pickupPaused: false, onlineOrdersPaused: false });
   });
@@ -108,7 +108,7 @@ describe('pausa separada de entrega e retirada', () => {
     expect(s.pickup.paused).toBe(true);
     const r = await row();
     expect(pauseRefusal(r, 'DELIVERY')).toBeNull();
-    expect(pauseRefusal(r, 'PICKUP')).toBe('Retiradas pausadas no momento.');
+    expect(pauseRefusal(r, 'PICKUP')).toBe('Retiradas indisponíveis no momento.');
   });
 
   it('`paused` (tela antiga / botão do cabeçalho) mexe nos dois', async () => {
