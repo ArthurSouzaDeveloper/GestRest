@@ -252,6 +252,18 @@ model Restaurant {
   autoPauseAfterClose      Boolean   @default(false)
   onlineOrdersPausedAuto   Boolean   @default(false)
   onlineOrdersAutoPausedOn String?
+  // Pausa separada por tipo (pedido do dono, 10/12/2026: pausar entrega sem pausar retirada
+  // e vice-versa). É o que vale desde então; os quatro campos onlineOrdersPaused* acima
+  // ficaram só como legado (a migração copiou o valor deles para os dois tipos) e não são
+  // mais lidos nem gravados. Cada tipo tem recado, desde quando e se veio da pausa das 23:20.
+  deliveryPaused           Boolean   @default(false)
+  deliveryPausedReason     String?
+  deliveryPausedAt         DateTime?
+  deliveryPausedAuto       Boolean   @default(false)
+  pickupPaused             Boolean   @default(false)
+  pickupPausedReason       String?
+  pickupPausedAt           DateTime?
+  pickupPausedAuto         Boolean   @default(false)
 
   // Entrega automática de RETIRADA: quando preenchido (minutos > 0), um pedido de retirada
   // que fica "Pronto" (READY_FOR_PAYMENT) e passa esse tempo sem a equipe clicar em "Marcar

@@ -3,6 +3,7 @@ import { prisma } from '../../config/prisma';
 import { hashPassword } from '../../utils/auth';
 import { ConflictError, NotFoundError } from '../../utils/errors';
 import { auditService } from './audit.service';
+import { pauseSelect, publicPauseView } from './onlineOrdersPause.service';
 
 /** Categorias iniciais criadas em todo restaurante novo (o cardápio é montado depois). */
 const STARTER_CATEGORIES: { name: string; station: Station; sortOrder: number }[] = [
@@ -175,11 +176,11 @@ export const superadminService = {
         brandColor: true,
         logoUrl: true,
         menuPhotoUrls: true,
-        onlineOrdersPaused: true,
-        onlineOrdersPausedReason: true,
+        ...pauseSelect,
       },
     });
     if (!r) throw new NotFoundError('Restaurante');
-    return r;
+    const { name, slug: s, active, deliveryPricingMode, brandColor, logoUrl, menuPhotoUrls } = r;
+    return { name, slug: s, active, deliveryPricingMode, brandColor, logoUrl, menuPhotoUrls, ...publicPauseView(r) };
   },
 };
