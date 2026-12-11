@@ -18,7 +18,6 @@ interface CustomerRow {
   cpf: string | null;
   createdAt: string;
   orders: number;
-  totalSpent: number;
   lastOrderAt: string | null;
 }
 
@@ -121,7 +120,6 @@ export default function Clientes() {
                   <th>Cliente</th>
                   <th>Telefone</th>
                   <th className="text-right">Pedidos</th>
-                  <th className="text-right">Total gasto</th>
                   <th>Último pedido</th>
                 </tr>
               </thead>
@@ -135,7 +133,6 @@ export default function Clientes() {
                     <td className="font-medium">{customer.name}</td>
                     <td className="text-gray-500">{phone(customer.phone)}</td>
                     <td className="text-right">{customer.orders}</td>
-                    <td className="text-right font-medium">{brl(customer.totalSpent)}</td>
                     <td className="text-gray-500">{date(customer.lastOrderAt)}</td>
                   </tr>
                 ))}

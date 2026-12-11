@@ -268,7 +268,6 @@ export interface ProductionTicket {
 export interface DashboardSummary {
   tables: { free: number; occupied: number; inProduction: number; readyForPayment: number };
   orders: { waitingItems: number; producingItems: number; finishedToday: number; cancelledToday: number };
-  revenue: { daily: number; weekly: number; monthly: number };
   /** Janela (em dias) dos rankings e do tempo médio de produção. */
   rankingDays: number;
   avgPrepMin: number;
