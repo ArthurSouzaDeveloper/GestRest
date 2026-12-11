@@ -10,9 +10,13 @@
  *  - Pastéis doces: produto + adicional BASE com o mesmo nome (Monte o Seu Pastel Doce).
  *  - Adicionais de suco e de açaí: adicional ADDON da categoria.
  *
- * Itens com `price: null` ficaram ilegíveis/duvidosos na foto: são PULADOS e listados
- * no fim para conferir com o dono. No fim também sai a lista do que está à venda nessas
- * categorias e não aparece no cardápio novo (fica com o preço de hoje).
+ * Os 6 preços que ficaram ilegíveis na foto foram confirmados pelo dono em 10/12/2026:
+ * pastel de Frango e de Lombo R$15, Manga e Melancia com leite R$15, Salada de Frutas com
+ * leite R$18,50 (não muda) e mini pizza doce Sensação R$16 — nenhum item fica de fora.
+ *
+ * No fim sai a lista do que está à venda nessas categorias e não aparece no cardápio novo
+ * (fica com o preço de hoje). Os 3 itens riscados pelo dono saem por outro script:
+ * remove-itens-fora-cardapio-dez-2026-rei-do-suco.ts.
  *
  * Uso:
  *   node dist/scripts/update-prices-cardapio-dez-2026-rei-do-suco.js --slug=rei-do-suco --dry-run
@@ -73,7 +77,7 @@ const BASES = ['Água', 'Laranja', 'Leite', 'Frapê', 'Vinho'];
 type Cell = number | null | [null, string];
 const SUCOS: [string, Cell[]][] = [
   ['Detox', [14.5, 15.5, 15.0, 18.5, 20.0]],
-  ['Salada de Frutas', [null, 18.0, 18.0, 22.5, 23.0]],
+  ['Salada de Frutas', [null, 18.0, 18.5, 22.5, 23.0]],
   ['Salada Mista', [16.0, 18.0, 18.0, 22.5, 24.0]],
   ['Abacaxi', [13.5, 14.5, 14.5, 18.0, 20.0]],
   ['Abacaxi com Hortelã', [13.5, 15.0, 15.0, 18.0, 20.0]],
@@ -90,9 +94,9 @@ const SUCOS: [string, Cell[]][] = [
   ['Graviola', [14.0, 15.0, 15.0, 18.0, 20.0]],
   ['Limão', [13.5, 14.5, 15.0, 17.0, 18.5]],
   ['Mamão', [14.0, 16.0, 16.0, 18.0, 20.0]],
-  ['Manga', [14.0, 15.0, [null, 'na foto parece 16,00 escrito por cima; Laranja é 15,00'], 17.5, 19.0]],
+  ['Manga', [14.0, 15.0, 15.0, 17.5, 19.0]],
   ['Maracujá', [14.5, 16.5, 16.5, 20.0, 21.0]],
-  ['Melancia', [14.0, 15.0, [null, 'na foto parece 13,00 (provavelmente 15,00)'], 18.0, 20.0]],
+  ['Melancia', [14.0, 15.0, 15.0, 18.0, 20.0]],
   ['Melão', [14.0, 15.0, 15.0, 18.0, 19.0]],
   ['Morango', [15.0, 17.5, 17.5, 20.0, 23.0]],
   ['Pêssego', [14.0, 15.0, 15.0, 18.0, 19.0]],
@@ -177,8 +181,8 @@ add('Pastéis salgados (sabor do Monte o Seu)', ['salgados'], 'base', [
   ['Carne', 15.0],
   ['Carne Seca', 17.0],
   ['Camarão', 20.0],
-  ['Frango', null, 'na foto dá para ler 15,00 ou 16,00'],
-  ['Lombo', null, 'na foto dá para ler 15,00 ou 16,00'],
+  ['Frango', 15.0],
+  ['Lombo', 15.0],
   ['Picanha', 19.5],
   ['Palmito', 15.0],
   ['Peito de Peru', 15.0],
@@ -328,7 +332,7 @@ add('Mini pizzas doces', ['miniDoce'], 'product', [
   ['Brigadeiro', 15.0],
   ['Chocolate Preto com Confete', 15.0],
   ['Prestígio', 15.0],
-  ['Sensação', 15.0],
+  ['Sensação', 16.0],
   [['Banoffe (banana, doce de leite, canela e chantilly)', 'Banoffe'], 17.0],
 ]);
 add('Dica do chefe', ['miniDoce'], 'addon', [
