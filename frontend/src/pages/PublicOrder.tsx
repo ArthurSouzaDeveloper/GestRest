@@ -53,13 +53,14 @@ function StoreClosedNote({ show, message }: { show: boolean; message?: string })
 }
 
 /** Nota de previsão reaproveitada nas telas de Dados/Carrinho/Revisão — some se a estimativa ainda não carregou. */
-/** Recado do corte noturno (ver lib/deliveryHours.ts) — só aparece quando Entrega está fechada. */
-function DeliveryClosedNote({ show }: { show: boolean }) {
+/** Recado de um tipo fechado: Entrega no corte noturno (ver lib/deliveryHours.ts, recado
+ * padrão) ou Entrega/Retirada pausada pelo restaurante no painel (recado vem do backend). */
+function KindClosedNote({ show, message }: { show: boolean; message?: string }) {
   if (!show) return null;
   return (
     <div className="flex items-center gap-2 rounded-xl bg-[#1E1024] px-3.5 py-2.5 text-[13.5px] font-medium text-white">
       <Store size={14} className="shrink-0" />
-      <span>{DELIVERY_CLOSED_MESSAGE}</span>
+      <span>{message ?? DELIVERY_CLOSED_MESSAGE}</span>
     </div>
   );
 }
@@ -229,7 +230,13 @@ interface PublicRestaurant {
   /** Foto(s) do cardápio físico (ver branding.service.ts/set-menu-photos-*.ts) — array
    * vazio quando o restaurante ainda não tem nenhuma configurada. */
   menuPhotoUrls: string[];
-  /** Pausa feita pelo próprio restaurante no painel (imprevisto, ex.: falta de energia). */
+  /** Pausa feita pelo próprio restaurante no painel (imprevisto, ex.: falta de energia ou
+   * de motoboy), separada por Entrega e Retirada; o recado já vem pronto do backend. */
+  deliveryPaused?: boolean;
+  deliveryPausedMessage?: string | null;
+  pickupPaused?: boolean;
+  pickupPausedMessage?: string | null;
+  /** Os dois pausados. */
   onlineOrdersPaused: boolean;
   onlineOrdersPausedReason: string | null;
 }
@@ -384,12 +391,23 @@ export default function PublicOrder() {
     refetchOnWindowFocus: true,
   });
 
-  // Pausa pelo painel conta como loja fechada (some o "Começar pedido", trava o Confirmar),
-  // só que com o recado próprio em vez do de horário.
-  const paused = !!restaurant?.onlineOrdersPaused;
-  const orderingClosed = scheduleClosed || paused;
-  const closedMessage = paused ? pausedMessage(restaurant?.onlineOrdersPausedReason) : undefined;
-  const deliveryClosed = scheduleDeliveryClosed && !orderingClosed;
+  // Pausa pelo painel é separada por Entrega e Retirada. Um tipo pausado só fica desabilitado
+  // (como a Entrega depois das 23h); os dois fora (pausa, ou retirada pausada depois das 23h)
+  // contam como loja fechada (some o "Começar pedido", trava o Confirmar), com o recado da pausa.
+  const deliveryPaused = !!restaurant?.deliveryPaused;
+  const pickupPaused = !!restaurant?.pickupPaused;
+  const allPaused = (deliveryPaused && pickupPaused) || !!restaurant?.onlineOrdersPaused;
+  const deliveryUnavailable = deliveryPaused || scheduleDeliveryClosed;
+  const orderingClosed = scheduleClosed || allPaused || (pickupPaused && deliveryUnavailable);
+  const closedMessage = allPaused
+    ? pausedMessage(restaurant?.onlineOrdersPausedReason)
+    : !scheduleClosed && pickupPaused && deliveryUnavailable
+      ? restaurant?.pickupPausedMessage ?? undefined
+      : undefined;
+  const deliveryClosed = deliveryUnavailable && !orderingClosed;
+  const deliveryClosedMessage = deliveryPaused ? restaurant?.deliveryPausedMessage ?? undefined : undefined;
+  const pickupClosed = pickupPaused && !orderingClosed;
+  const pickupClosedMessage = restaurant?.pickupPausedMessage ?? undefined;
 
   const distanceMode = restaurant?.deliveryPricingMode === 'DISTANCE_BANDS';
 
@@ -506,11 +524,13 @@ export default function PublicOrder() {
   // confirmar uma retirada sem perceber — ali quem barra é o backend, com o mesmo recado.
   useEffect(() => {
     if (deliveryClosed && orderKind === 'DELIVERY' && step === 'details') setOrderKind('PICKUP');
-  }, [deliveryClosed, orderKind, step]);
+    if (pickupClosed && orderKind === 'PICKUP' && step === 'details') setOrderKind('DELIVERY');
+  }, [deliveryClosed, pickupClosed, orderKind, step]);
 
   const canContinueDetails =
     !!orderKind &&
     !(deliveryClosed && orderKind === 'DELIVERY') &&
+    !(pickupClosed && orderKind === 'PICKUP') &&
     customerName.trim().length >= 2 &&
     customerPhone.trim().length >= 8 &&
     // CPF é opcional (tem cliente que não quer informar): vazio passa, preenchido tem que ser válido.
@@ -654,6 +674,9 @@ export default function PublicOrder() {
           logoUrl={restaurant.logoUrl}
           menuPhotoUrls={restaurant.menuPhotoUrls}
           deliveryClosed={deliveryClosed}
+          deliveryClosedMessage={deliveryClosedMessage}
+          pickupClosed={pickupClosed}
+          pickupClosedMessage={pickupClosedMessage}
           orderingClosed={orderingClosed}
           closedMessage={closedMessage}
           onPick={(kind) => {
@@ -708,6 +731,9 @@ export default function PublicOrder() {
             orderKind={orderKind}
             onChangeKind={setOrderKind}
             deliveryClosed={deliveryClosed}
+            deliveryClosedMessage={deliveryClosedMessage}
+            pickupClosed={pickupClosed}
+            pickupClosedMessage={pickupClosedMessage}
             customerName={customerName}
             setCustomerName={setCustomerName}
             customerPhone={customerPhone}
@@ -961,6 +987,9 @@ function IntroStep({
   logoUrl,
   menuPhotoUrls,
   deliveryClosed,
+  deliveryClosedMessage,
+  pickupClosed,
+  pickupClosedMessage,
   orderingClosed,
   closedMessage,
   onPick,
@@ -970,6 +999,9 @@ function IntroStep({
   logoUrl: string | null;
   menuPhotoUrls: string[];
   deliveryClosed: boolean;
+  deliveryClosedMessage?: string;
+  pickupClosed: boolean;
+  pickupClosedMessage?: string;
   orderingClosed: boolean;
   /** Recado da pausa feita no painel; sem ele, cai no recado de horário. */
   closedMessage?: string;
@@ -978,7 +1010,8 @@ function IntroStep({
   const [kind, setKind] = useState<OrderKind>(deliveryClosed ? 'PICKUP' : 'DELIVERY');
   useEffect(() => {
     if (deliveryClosed) setKind('PICKUP');
-  }, [deliveryClosed]);
+    else if (pickupClosed) setKind('DELIVERY');
+  }, [deliveryClosed, pickupClosed]);
   // Pedido explícito do cliente/dono: "Ver cardápio" dá acesso à foto de
   // verdade do cardápio físico (com botão de baixar), em vez de só a navegação
   // interativa. Sem nenhuma foto configurada ainda pro restaurante (menuPhotoUrls vazio),
@@ -1042,9 +1075,10 @@ function IntroStep({
                 Entrega
               </button>
               <button
-                className={`flex-1 rounded-lg py-2.5 text-[15px] font-semibold transition-colors ${
+                className={`flex-1 rounded-lg py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-[#1E1024]/30 ${
                   kind === 'PICKUP' ? 'bg-brand text-white' : 'text-[#1E1024]/70 hover:text-[#1E1024]'
                 }`}
+                disabled={pickupClosed}
                 onClick={() => setKind('PICKUP')}
               >
                 Retirada
@@ -1053,7 +1087,8 @@ function IntroStep({
 
             <div className="mt-3 space-y-2">
               <StoreClosedNote show={orderingClosed} message={closedMessage} />
-              <DeliveryClosedNote show={deliveryClosed && !orderingClosed} />
+              <KindClosedNote show={deliveryClosed && !orderingClosed} message={deliveryClosedMessage} />
+              <KindClosedNote show={pickupClosed && !orderingClosed} message={pickupClosedMessage} />
               {!orderingClosed && <EtaNote eta={eta} />}
             </div>
 
@@ -1300,6 +1335,9 @@ function DetailsStep({
   orderKind,
   onChangeKind,
   deliveryClosed,
+  deliveryClosedMessage,
+  pickupClosed,
+  pickupClosedMessage,
   customerName,
   setCustomerName,
   customerPhone,
@@ -1341,6 +1379,9 @@ function DetailsStep({
   orderKind: OrderKind | null;
   onChangeKind: (kind: OrderKind) => void;
   deliveryClosed: boolean;
+  deliveryClosedMessage?: string;
+  pickupClosed: boolean;
+  pickupClosedMessage?: string;
   customerName: string;
   setCustomerName: (v: string) => void;
   customerPhone: string;
@@ -1395,9 +1436,10 @@ function DetailsStep({
           Entrega
         </button>
         <button
-          className={`flex-1 rounded-full py-3 text-[15px] font-bold transition ${
+          className={`flex-1 rounded-full py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:text-[#6B4A78]/30 ${
             orderKind === 'PICKUP' ? 'bg-brand text-white' : 'text-[#6B4A78]'
           }`}
+          disabled={pickupClosed}
           onClick={() => onChangeKind('PICKUP')}
         >
           Retirada
@@ -1408,7 +1450,8 @@ function DetailsStep({
         <p className="-mt-3 text-[11.5px] text-[#6B4A78]">Escolha Entrega ou Retirada pra continuar.</p>
       )}
 
-      <DeliveryClosedNote show={deliveryClosed} />
+      <KindClosedNote show={deliveryClosed} message={deliveryClosedMessage} />
+      <KindClosedNote show={pickupClosed} message={pickupClosedMessage} />
 
       <EtaNote eta={eta} />
 

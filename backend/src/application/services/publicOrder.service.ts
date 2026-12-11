@@ -4,7 +4,7 @@ import { additionalService, categoryService, deliveryZoneService, productService
 import { deliveryPricingService } from './deliveryPricing.service';
 import { DELIVERY_CLOSED_MESSAGE, ORDERS_CLOSED_MESSAGE, isDeliveryClosed, isOrderingClosed } from './deliveryHours';
 import { etaService } from './eta.service';
-import { pausedMessage } from './onlineOrdersPause.service';
+import { pauseRefusal, pauseSelect } from './onlineOrdersPause.service';
 import { googleMapsClient } from './googleMaps.client';
 import { normalizeCpf } from './order.helpers';
 import { orderService, type PublicOrderInput } from './order.service';
@@ -54,9 +54,11 @@ export const publicOrderService = {
     // isso barra aba aberta de antes da pausa ou chamada direta na API.
     const pause = await prisma.restaurant.findUniqueOrThrow({
       where: { id: tenantId },
-      select: { onlineOrdersPaused: true, onlineOrdersPausedReason: true },
+      select: pauseSelect,
     });
-    if (pause.onlineOrdersPaused) throw new AppError(pausedMessage(pause.onlineOrdersPausedReason));
+    // Entrega e retirada pausam separadas: só recusa o tipo pausado.
+    const refusal = pauseRefusal(pause, input.orderType);
+    if (refusal) throw new AppError(refusal);
     // O site já desabilita Entrega depois do corte (ver deliveryHours.ts), mas a regra vale
     // aqui pra não dar pra burlar mandando o pedido direto pra API ou com a aba aberta de antes.
     if (isOrderingClosed(now)) throw new AppError(ORDERS_CLOSED_MESSAGE);
