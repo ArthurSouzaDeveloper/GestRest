@@ -80,8 +80,7 @@ export const reportsRouter = Router();
 reportsRouter.use(authenticate, authorize(Role.ADMIN, Role.MANAGER));
 reportsRouter.get(
   '/sales',
-  // Faturamento: mesma senha do Financeiro (financeLock.service.ts). O /cmv fica de fora,
-  // é custo de receita e alimenta a tela de Custos.
+  // Faturamento: mesma senha do Financeiro (financeLock.service.ts).
   requireFinanceUnlock,
   asyncHandler(async (req, res) => {
     const from = parseDate(req.query.from) ?? defaultReportFrom();
@@ -93,6 +92,9 @@ reportsRouter.get(
 
 reportsRouter.get(
   '/cmv',
+  // Traz o valor vendido no período (faturamento) e o CMV, que deixa recalcular o
+  // faturamento: atrás da senha do Financeiro também (pedido do dono, 11/12/2026).
+  requireFinanceUnlock,
   asyncHandler(async (req, res) => {
     const from = parseDate(req.query.from) ?? defaultReportFrom();
     const to = parseDate(req.query.to, 'end') ?? new Date();

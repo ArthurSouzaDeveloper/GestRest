@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../lib/api';
-import { brl, time } from '../lib/format';
+import { time } from '../lib/format';
 import { EmptyState, PageHeader, Skeleton, orderTypeLabels } from '../components/ui';
 import { useRealtime } from '../hooks/useRealtime';
 import { OnlineOrdersCard } from '../components/OnlineOrdersPauseControl';
@@ -11,11 +11,13 @@ import type { DashboardSummary, Order } from '../types';
 
 /**
  * Visão geral do restaurante. Tudo aqui sai de dados reais que o sistema já tem:
- *  - /dashboard  → faturamento, mesas, itens em produção, mais vendidos
+ *  - /dashboard  → contagens do dia, mesas, itens em produção, mais vendidos
  *  - /orders     → contagem do que está em andamento e atividade recente
  * A lista de pedidos em andamento e o painel de alertas saíram a pedido do dono: a
  * situação de cada pedido só muda quando alguém mexe no painel, então os dois davam
  * a impressão de estar defasados.
+ * Sem valor em dinheiro nenhum (pedido do dono, 11/12/2026): a equipe usa o perfil dele, e
+ * faturamento só aparece atrás da senha do Financeiro (Financeiro e Relatórios).
  * Nenhum indicador é estimado. O que o sistema ainda não registra (custo, CMV, despesas,
  * estoque com quantidade) não aparece — entra quando o módulo existir.
  */
@@ -27,12 +29,11 @@ function orderWho(o: Order): string {
   return o.customer?.name ?? '—';
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-4 py-3.5 sm:px-5">
       <div className="text-[13px] text-gray-500">{label}</div>
       <div className="num mt-1 text-[22px] font-semibold leading-7 tracking-[-0.02em] text-gray-900">{value}</div>
-      {hint && <div className="mt-0.5 truncate text-xs text-gray-500">{hint}</div>}
     </div>
   );
 }
@@ -100,7 +101,7 @@ export default function Dashboard() {
     });
     const closedAt = (o as Order & { closedAt?: string | null }).closedAt;
     if (closedAt && o.status === 'PAID')
-      events.push({ at: closedAt, text: `Pedido #${o.number} pago`, sub: `${brl(o.totals.total)} · ${channel}`, tone: 'success' });
+      events.push({ at: closedAt, text: `Pedido #${o.number} pago`, sub: channel, tone: 'success' });
     if (closedAt && o.status === 'CANCELLED')
       events.push({ at: closedAt, text: `Pedido #${o.number} cancelado`, sub: channel, tone: 'danger' });
   }
@@ -110,7 +111,6 @@ export default function Dashboard() {
     ? data.tables.free + data.tables.occupied + data.tables.inProduction + data.tables.readyForPayment
     : 0;
   const tablesBusy = data ? tablesTotal - data.tables.free : 0;
-  const ticket = data && data.orders.finishedToday > 0 ? data.revenue.daily / data.orders.finishedToday : null;
   const maxProduct = Math.max(1, ...(data?.topProducts ?? []).map((p) => p.quantity));
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -123,26 +123,15 @@ export default function Dashboard() {
 
       <OnlineOrdersCard />
 
-      {/* Indicadores do dia, numa faixa só */}
-      <div className="mt-4 grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line bg-white md:grid-cols-5 md:divide-x [&>*]:border-line max-md:[&>*:nth-child(n+3)]:border-t max-md:[&>*:nth-child(even)]:border-l">
+      {/* Indicadores do dia: só contagem. Faturamento fica no Financeiro, atrás da senha. */}
+      <div className="mt-4 grid grid-cols-2 divide-x divide-line overflow-hidden rounded-lg border border-line bg-white">
         {data ? (
           <>
-            <Kpi
-              label="Faturamento hoje"
-              value={brl(data.revenue.daily)}
-              hint={`${data.orders.finishedToday} ${data.orders.finishedToday === 1 ? 'pedido pago' : 'pedidos pagos'}`}
-            />
-            <Kpi label="Ticket médio hoje" value={ticket !== null ? brl(ticket) : '—'} hint="Faturamento ÷ pedidos pagos" />
-            <Kpi label="Últimos 7 dias" value={brl(data.revenue.weekly)} />
-            <Kpi label="Últimos 30 dias" value={brl(data.revenue.monthly)} />
-            <Kpi
-              label="Cancelados hoje"
-              value={String(data.orders.cancelledToday)}
-              hint={data.orders.cancelledToday === 0 ? 'Nenhum cancelamento' : undefined}
-            />
+            <Kpi label="Pedidos pagos hoje" value={String(data.orders.finishedToday)} />
+            <Kpi label="Cancelados hoje" value={String(data.orders.cancelledToday)} />
           </>
         ) : (
-          Array.from({ length: 5 }).map((_, i) => (
+          Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="px-5 py-4">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="mt-2.5 h-6 w-28" />

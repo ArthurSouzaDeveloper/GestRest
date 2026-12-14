@@ -19,14 +19,6 @@ function daysAgo(n: number): Date {
  */
 const RANKING_DAYS = 30;
 
-async function revenueSince(tenantId: string, since: Date): Promise<number> {
-  const rows = await prisma.payment.aggregate({
-    _sum: { amount: true },
-    where: { restaurantId: tenantId, createdAt: { gte: since } },
-  });
-  return Number(rows._sum.amount ?? 0);
-}
-
 export const dashboardService = {
   async summary(tenantId: string) {
     const rankingSince = daysAgo(RANKING_DAYS);
@@ -45,9 +37,6 @@ export const dashboardService = {
       producingItems,
       paidToday,
       cancelledToday,
-      dailyRevenue,
-      weeklyRevenue,
-      monthlyRevenue,
       topProducts,
       topWaiters,
       finishedTimes,
@@ -79,9 +68,6 @@ export const dashboardService = {
           closedAt: { gte: startOfDay() },
         },
       }),
-      revenueSince(tenantId, startOfDay()),
-      revenueSince(tenantId, daysAgo(7)),
-      revenueSince(tenantId, daysAgo(30)),
       prisma.orderItem.groupBy({
         by: ['productId'],
         _sum: { quantity: true },
@@ -153,7 +139,8 @@ export const dashboardService = {
         finishedToday: paidToday,
         cancelledToday,
       },
-      revenue: { daily: dailyRevenue, weekly: weeklyRevenue, monthly: monthlyRevenue },
+      // Sem faturamento de propósito (pedido do dono, 11/12/2026): a equipe usa o perfil
+      // dele, então dinheiro só sai pelas rotas trancadas pela senha do Financeiro.
       // Janela dos rankings e do tempo médio, pra tela poder dizer de que período o número
       // é em vez de deixar o dono achar que é do dia.
       rankingDays: RANKING_DAYS,
