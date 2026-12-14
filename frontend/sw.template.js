@@ -1,6 +1,13 @@
 /* GestRest service worker — instalação como app + shell offline.
-   Nunca faz cache de /api ou /socket.io (sempre rede). */
-const CACHE = 'gestrest-v1';
+   Nunca faz cache de /api ou /socket.io (sempre rede).
+
+   O build troca a marca abaixo pela identidade dos arquivos gerados (ver
+   scripts/stamp-sw.mjs): cada deploy muda este arquivo, o navegador instala o SW novo, o
+   activate apaga o cache antigo e a página se recarrega sozinha (ver main.tsx). Sem isso
+   o app instalado ficava preso num build antigo — foi o que segurou o painel do dono numa
+   versão sem a senha do Financeiro (dez/2026). */
+const BUILD = '__BUILD_ID__';
+const CACHE = `gestrest-${BUILD}`;
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -41,7 +48,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          const res = await fetch(request);
+          // `no-store`: o index.html vem do servidor, nunca do cache HTTP do navegador.
+          // É ele que diz quais arquivos de /assets/ o app usa; um index velho mantém o
+          // app velho no ar mesmo com o deploy feito.
+          const res = await fetch(request, { cache: 'no-store' });
           const cache = await caches.open(CACHE);
           cache.put('/index.html', res.clone());
           return res;
