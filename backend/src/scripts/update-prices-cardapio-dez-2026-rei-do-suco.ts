@@ -15,7 +15,11 @@
  *
  * Os 6 preços que ficaram ilegíveis na foto foram confirmados pelo dono em 10/12/2026:
  * pastel de Frango e de Lombo R$15, Manga e Melancia com leite R$15, Salada de Frutas com
- * leite R$18,50 (não muda) e mini pizza doce Sensação R$16 — nenhum item fica de fora.
+ * leite R$18,50 e mini pizza doce Sensação R$16 — nenhum item fica de fora.
+ *
+ * 18/12/2026: conferido contra o cardápio impresso final (R/2027). 5 preços mudaram em
+ * relação às fotos de 09/12: Cajá (Água) 14,50, Uva (Laranja) 14,50, Tomate Seco 4,50,
+ * Salada de Frutas (Leite) 18,00 e mini pizza doce Sensação 15,50.
  *
  * No fim sai a lista do que está à venda nessas categorias e não aparece no cardápio novo
  * (fica com o preço de hoje). Os 3 itens riscados pelo dono saem por outro script:
@@ -80,7 +84,7 @@ const BASES = ['Água', 'Laranja', 'Leite', 'Frapê', 'Vinho'];
 type Cell = number | null | [null, string];
 const SUCOS: [string, Cell[]][] = [
   ['Detox', [14.5, 15.5, 15.0, 18.5, 20.0]],
-  ['Salada de Frutas', [null, 18.0, 18.5, 22.5, 23.0]],
+  ['Salada de Frutas', [null, 18.0, 18.0, 22.5, 23.0]],
   ['Salada Mista', [16.0, 18.0, 18.0, 22.5, 24.0]],
   ['Abacaxi', [13.5, 14.5, 14.5, 18.0, 20.0]],
   ['Abacaxi com Hortelã', [13.5, 15.0, 15.0, 18.0, 20.0]],
@@ -88,7 +92,7 @@ const SUCOS: [string, Cell[]][] = [
   ['Acerola', [13.5, 14.0, 14.0, 17.5, 23.0]],
   ['Amora', [17.0, 19.0, 19.0, 23.5, 25.0]],
   ['Banana', [13.5, 14.0, 14.0, 17.0, 19.0]],
-  ['Cajá', [14.0, 15.0, 15.0, 17.5, 18.5]],
+  ['Cajá', [14.5, 15.0, 15.0, 17.5, 18.5]],
   ['Caju', [14.0, 15.0, 15.0, 16.0, 18.5]],
   ['Coco', [14.5, 15.0, 15.0, 17.5, 19.0]],
   ['Cupuaçu', [14.5, 15.5, 15.5, 18.5, 20.0]],
@@ -105,7 +109,7 @@ const SUCOS: [string, Cell[]][] = [
   ['Pêssego', [14.0, 15.0, 15.0, 18.0, 19.0]],
   ['Tamarindo', [14.0, 15.0, 15.0, 18.0, 19.0]],
   ['Tangerina', [14.0, 15.0, 15.0, 18.0, 19.0]],
-  ['Uva', [14.0, 15.0, 15.0, 18.0, 19.0]],
+  ['Uva', [14.0, 14.5, 15.0, 18.0, 19.0]],
 ];
 type SucoItem = { fruit: string; base: string; price: number | null; note?: string };
 const SUCO_ITEMS: SucoItem[] = [];
@@ -226,7 +230,7 @@ add('Adicione ingredientes', ['salgados', 'miniSalgada'], 'addon', [
   ['Provolone', 4.0],
   ['Pimenta Biquinho', 3.0],
   ['Tomate', 3.5],
-  ['Tomate Seco', 4.0],
+  ['Tomate Seco', 4.5],
   ['Queijo Branco', 5.0],
   [['Vinagrete 200ml', 'Vinagrete'], 5.0],
 ]);
@@ -335,7 +339,7 @@ add('Mini pizzas doces', ['miniDoce'], 'product+base', [
   ['Brigadeiro', 15.0],
   ['Chocolate Preto com Confete', 15.0],
   ['Prestígio', 15.0],
-  ['Sensação', 16.0],
+  ['Sensação', 15.5],
   [['Banoffe (banana, doce de leite, canela e chantilly)', 'Banoffe'], 17.0],
 ]);
 add('Dica do chefe', ['miniDoce'], 'addon', [

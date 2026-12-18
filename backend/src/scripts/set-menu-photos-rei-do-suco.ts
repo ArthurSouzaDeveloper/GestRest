@@ -26,6 +26,9 @@ function parseArgs(argv: string[]): Record<string, string> {
 }
 
 const PAGES = ['cardapio-rei-do-suco-p1.jpg', 'cardapio-rei-do-suco-p2.jpg'];
+// Muda a cada troca de foto (18/12/2026: cardápio impresso R/2027). Nome de arquivo novo
+// faz o celular do cliente buscar a foto nova em vez de mostrar a antiga do cache.
+const VERSION = 'r2027';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -48,7 +51,7 @@ async function main() {
   const menuPhotoUrls: string[] = [];
   PAGES.forEach((page, i) => {
     const source = path.resolve(__dirname, 'assets', page);
-    const filename = `${restaurant.id}-cardapio-${i + 1}.jpg`;
+    const filename = `${restaurant.id}-cardapio-${VERSION}-${i + 1}.jpg`;
     fs.copyFileSync(source, path.join(brandingDir, filename));
     menuPhotoUrls.push(`/uploads/branding/${filename}`);
   });
