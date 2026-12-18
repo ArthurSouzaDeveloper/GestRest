@@ -176,8 +176,24 @@ async function createOrderItems(
   orderId: string,
   items: NewItemInput[],
 ): Promise<CreatedOrderItems> {
-  const touchedStations = new Set<Station>();
-  const createdItems: CreatedOrderItems['items'] = [];
+  return insertOrderItems(tx, orderId, await resolveOrderItems(tx, tenantId, items));
+}
+
+type ResolvedOrderItems = Prisma.OrderItemUncheckedCreateWithoutOrderInput[];
+
+/**
+ * Todas as checagens do item (produto do restaurante, disponível, insumo em falta, sabor
+ * esgotado, preço) sem gravar nada. openPublic() chama isto ANTES de criar o pedido: o
+ * número do pedido vem de uma sequence do Postgres, que não volta atrás num rollback, então
+ * um item recusado depois do order.create gastava o número e a cozinha via o #14 pular pro
+ * #17 (caso real de 17/12/2026, "Produto indisponível: Salada Mista").
+ */
+async function resolveOrderItems(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  items: NewItemInput[],
+): Promise<ResolvedOrderItems> {
+  const resolved: ResolvedOrderItems = [];
   for (const item of items) {
     let product;
     let unitPrice: number | Prisma.Decimal;
@@ -223,7 +239,6 @@ async function createOrderItems(
     }
 
     const station = product.category.station;
-    touchedStations.add(station);
 
     // categoryId + active: sem isso, uma chamada direta de API (sem passar pela tela, que
     // só oferece os adicionais certos) podia mandar o id de uma BASE de OUTRA categoria —
@@ -260,25 +275,38 @@ async function createOrderItems(
 
     assertCustomProductBase(product, additionals);
 
-    const created = await tx.orderItem.create({
-      data: {
-        orderId,
-        productId: product.id,
-        quantity: Math.max(1, item.quantity),
-        unitPrice,
-        notes: item.notes,
-        comboLabel,
-        removedIngredients,
-        station,
-        status: station === Station.NONE ? ProductionStatus.DONE : ProductionStatus.WAITING,
-        additionals: {
-          create: additionals.map((a) => ({
-            additionalId: a.id,
-            name: a.name,
-            price: a.price,
-          })),
-        },
+    resolved.push({
+      productId: product.id,
+      quantity: Math.max(1, item.quantity),
+      unitPrice,
+      notes: item.notes,
+      comboLabel,
+      removedIngredients,
+      station,
+      status: station === Station.NONE ? ProductionStatus.DONE : ProductionStatus.WAITING,
+      additionals: {
+        create: additionals.map((a) => ({
+          additionalId: a.id,
+          name: a.name,
+          price: a.price,
+        })),
       },
+    });
+  }
+  return resolved;
+}
+
+async function insertOrderItems(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  resolved: ResolvedOrderItems,
+): Promise<CreatedOrderItems> {
+  const touchedStations = new Set<Station>();
+  const createdItems: CreatedOrderItems['items'] = [];
+  for (const data of resolved) {
+    touchedStations.add(data.station as Station);
+    const created = await tx.orderItem.create({
+      data: { ...data, orderId },
       include: { product: { include: { category: true } }, additionals: true },
     });
     createdItems.push(created);
@@ -515,6 +543,8 @@ export const orderService = {
           deliveryFeeWaivedByOrderNumber = source.number;
         }
       }
+      // Antes do order.create, que é quem tira o número do pedido (ver resolveOrderItems).
+      const resolvedItems = await resolveOrderItems(tx, tenantId, input.items);
       const order = await tx.order.create({
         data: {
           restaurantId: tenantId,
@@ -580,7 +610,7 @@ export const orderService = {
           });
         }
       }
-      const { touchedStations, items: createdItems } = await createOrderItems(tx, tenantId, order.id, input.items);
+      const { touchedStations, items: createdItems } = await insertOrderItems(tx, order.id, resolvedItems);
       // Só gera trabalho de impressão aqui se o pedido já nasceu aceito — sem aceite
       // automático os itens ficam invisíveis na fila até accept() (que gera o próprio
       // ticket nesse momento), não faz sentido imprimir antes disso.
