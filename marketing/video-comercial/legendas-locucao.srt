@@ -1,0 +1,84 @@
+1
+00:00:00,500 --> 00:00:02,700
+Seu restaurante está crescendo.
+
+2
+00:00:02,900 --> 00:00:05,000
+Mas a sua gestão está acompanhando?
+
+3
+00:00:05,900 --> 00:00:09,200
+Este é o GestRest.
+
+4
+00:00:09,400 --> 00:00:12,200
+Uma operação, um sistema, controle completo.
+
+5
+00:00:12,700 --> 00:00:16,400
+O cliente faz o pedido pelo site do restaurante,
+
+6
+00:00:16,500 --> 00:00:19,600
+e ele chega na hora no painel da equipe.
+
+7
+00:00:19,800 --> 00:00:24,000
+A cozinha recebe a fila e acompanha cada pedido até o fim.
+
+8
+00:00:24,600 --> 00:00:28,200
+Cardápio, categorias, preços e adicionais
+
+9
+00:00:28,400 --> 00:00:32,100
+sob o seu controle, em um só lugar.
+
+10
+00:00:32,600 --> 00:00:37,400
+No estoque, você vê o saldo, o mínimo e o custo de cada insumo.
+
+11
+00:00:37,800 --> 00:00:42,100
+E entende quanto custa, de verdade, o que você vende.
+
+12
+00:00:42,600 --> 00:00:46,000
+O financeiro tem senha própria.
+
+13
+00:00:46,100 --> 00:00:52,000
+O que entrou, o que saiu e quanto sobrou, na mesma tela.
+
+14
+00:00:52,600 --> 00:00:57,200
+Os relatórios mostram faturamento, dias, horários e canais,
+
+15
+00:00:57,400 --> 00:01:02,000
+para você decidir com mais clareza.
+
+16
+00:01:02,600 --> 00:01:06,600
+Cada pessoa da equipe tem o seu perfil de acesso.
+
+17
+00:01:06,900 --> 00:01:10,100
+E tudo o que é feito fica registrado.
+
+18
+00:01:10,600 --> 00:01:16,500
+O GestRest já está em operação real na rotina do Rei do Suco,
+
+19
+00:01:16,700 --> 00:01:22,000
+do pedido recebido ao pedido concluído.
+
+20
+00:01:23,400 --> 00:01:26,000
+Seu restaurante merece uma gestão melhor.
+
+21
+00:01:26,200 --> 00:01:29,000
+Conheça o GestRest.
+
