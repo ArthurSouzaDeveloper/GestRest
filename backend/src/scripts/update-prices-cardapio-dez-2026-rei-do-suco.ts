@@ -8,6 +8,9 @@
  *  - Pastéis salgados simples: adicional BASE (sabor do "Monte o Seu Pastel").
  *  - "Adicione ingredientes": adicional ADDON, nos pastéis salgados E na Mini Pizza Salgada.
  *  - Pastéis doces: produto + adicional BASE com o mesmo nome (Monte o Seu Pastel Doce).
+ *  - Mini pizzas (salgadas e doces): produto + adicional BASE com o mesmo nome (sabor do
+ *    antigo "Monte a Sua Mini Pizza"). Até 15/12/2026 o script só mexia no produto e o
+ *    sabor ficava com o preço antigo (ex.: Sensação R$15,50 em vez de R$16,00).
  *  - Adicionais de suco e de açaí: adicional ADDON da categoria.
  *
  * Os 6 preços que ficaram ilegíveis na foto foram confirmados pelo dono em 10/12/2026:
@@ -310,7 +313,7 @@ add('Sorvete adicional', ['doces', 'miniDoce'], 'addon', [
   [['Sorvete Adicional (2 bolas, creme ou napolitano)', 'Sorvete Adicional'], 9.0],
 ]);
 
-add('Mini pizzas salgadas', ['miniSalgada'], 'product', [
+add('Mini pizzas salgadas', ['miniSalgada'], 'product+base', [
   ['Peito de Peru, Alho Poró, Mussarela e Cream Cheese', 17.5],
   ['Pepperoni, Mussarela e Catupiry', 17.0],
   ['Atum em Pedaços, Cebola, Orégano e Mussarela', 17.0],
@@ -325,7 +328,7 @@ add('Mini pizzas salgadas', ['miniSalgada'], 'product', [
   ['Salame com Mussarela', 17.0],
 ]);
 
-add('Mini pizzas doces', ['miniDoce'], 'product', [
+add('Mini pizzas doces', ['miniDoce'], 'product+base', [
   ['Chocolate Preto com Paçoca', 15.5],
   ['Chocolate Branco com Negresco', 15.5],
   [['Ferrero Rocher com Nutella', 'Ferreiro Rocher com Nutella'], 24.0],
