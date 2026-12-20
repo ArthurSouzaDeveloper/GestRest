@@ -52,6 +52,7 @@ router.get(
         skip: req.query.skip !== undefined ? Number(req.query.skip) : undefined,
         take: req.query.take !== undefined ? Number(req.query.take) : undefined,
         archived: req.query.archived === 'true',
+        day: typeof req.query.day === 'string' && req.query.day ? req.query.day : undefined,
       }),
     ),
   ),

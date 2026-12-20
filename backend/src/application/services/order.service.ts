@@ -322,6 +322,17 @@ async function loadAndBroadcast(tenantId: string, orderId: string, event: string
   return payload;
 }
 
+/**
+ * Início e fim (exclusivo) de um dia AAAA-MM-DD no fuso de São Paulo. O Brasil não tem
+ * horário de verão desde 2019, então o dia vai de 00:00 a 24:00 em UTC-3.
+ */
+export function spDayRange(day: string): { from: Date; to: Date } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new AppError('Data inválida');
+  const from = new Date(`${day}T00:00:00-03:00`);
+  if (Number.isNaN(from.getTime())) throw new AppError('Data inválida');
+  return { from, to: new Date(from.getTime() + 24 * 60 * 60 * 1000) };
+}
+
 /** Loads an order scoped to the tenant, or throws. */
 async function requireOrder(tenantId: string, id: string) {
   const order = await prisma.order.findFirst({ where: { id, restaurantId: tenantId } });
@@ -342,13 +353,23 @@ export const orderService = {
        * ficam de fora de qualquer listagem — é assim que eles somem das telas do dia a dia
        * sem precisar apagar nada (ver archive-stale-online-orders.ts). */
       archived?: boolean;
+      /** Dia AAAA-MM-DD no fuso de São Paulo (aba "Histórico" do painel de pedidos online):
+       * traz todos os pedidos abertos naquele dia, arquivados ou não, pagos ou não. Sem isso
+       * não havia como achar o pedido de um dia passado: "Concluídos" só alcança os últimos
+       * pedidos e o arquivamento só pega pedido esquecido sem pagamento. */
+      day?: string;
     } = {},
   ) {
     const where: Prisma.OrderWhereInput = { restaurantId: tenantId };
     if (params.status) where.status = params.status;
     if (params.tableId) where.tableId = params.tableId;
     if (params.orderType) where.orderType = params.orderType;
-    where.archivedAt = params.archived ? { not: null } : null;
+    if (params.day) {
+      const { from, to } = spDayRange(params.day);
+      where.openedAt = { gte: from, lt: to };
+    } else {
+      where.archivedAt = params.archived ? { not: null } : null;
+    }
     // Sem cota, essa lista crescia sem limite conforme meses de operação se acumulam —
     // qualquer papel autenticado podia pedir o histórico inteiro do tenant de uma vez
     // (payload pesado: itens + produtos + adicionais + pagamentos por pedido). Telas que
