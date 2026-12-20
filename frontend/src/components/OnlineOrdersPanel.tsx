@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bike, ShoppingBag, Phone, Archive, Printer } from 'lucide-react';
+import { Bike, ShoppingBag, Phone, Archive, Printer, ChevronLeft, ChevronRight } from 'lucide-react';
 import api, { apiError } from '../lib/api';
 import { brl, time, dateTime } from '../lib/format';
 import { Card, ProductionBadge, orderTypeLabels, paymentMethodLabels } from './ui';
@@ -9,14 +9,38 @@ import { useAuth } from '../contexts/AuthContext';
 import type { Order, OrderType } from '../types';
 
 const QUERY_KEYS: ['online-orders-delivery', 'online-orders-pickup'] = ['online-orders-delivery', 'online-orders-pickup'];
-// Histórico (pedidos arquivados pela rotina noturna das 2h da manhã — ver
-// archive-stale-online-orders.ts) tem chaves próprias: não deve ser invalidado pelos
-// eventos em tempo real da fila do dia, e um refetch mais espaçado já basta (não muda com
-// frequência, só uma vez por noite).
-const HISTORY_QUERY_KEYS: ['online-orders-delivery-history', 'online-orders-pickup-history'] = [
-  'online-orders-delivery-history',
-  'online-orders-pickup-history',
-];
+// Histórico = todos os pedidos de um dia escolhido (pagos, cancelados, arquivados pela
+// rotina noturna). Antes só mostrava os arquivados, que são pedido esquecido sem pagamento,
+// e não havia como achar o pedido entregue de um dia passado. Chave própria: não é
+// invalidada pelos eventos em tempo real da fila do dia.
+const HISTORY_QUERY_KEY = 'online-orders-history';
+
+/** Dia AAAA-MM-DD no fuso de São Paulo, o dia que o restaurante enxerga. */
+function spDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+/** Soma dias a um AAAA-MM-DD (meio-dia UTC pra não escorregar de dia). */
+function shiftDay(day: string, delta: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "sexta-feira, 19/12" */
+function dayLabel(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('pt-BR', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+  });
+}
 
 /**
  * Painel de pedidos online (delivery/retirada), separado da fila normal da Cozinha —
@@ -51,6 +75,8 @@ export function OnlineOrdersPanel({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [tab, setTab] = useState<'preparing' | 'ready' | 'done' | 'history'>(defaultTab);
+  const today = spDay(new Date());
+  const [historyDay, setHistoryDay] = useState(today);
   // Reimprimir pedido já feito: opção de administrador (ADMIN/MANAGER), pedido explícito do
   // dono — o backend também só aceita esses perfis (ver order.routes.ts).
   const { hasRole } = useAuth();
@@ -68,23 +94,20 @@ export function OnlineOrdersPanel({
     refetchInterval: 10000,
     enabled: orderTypes.includes('PICKUP'),
   });
-  // Pedidos arquivados às 2h da manhã pela rotina noturna (esquecidos de um dia pro outro) — ver
-  // archive-stale-online-orders.ts. Carrega sempre (não só quando a aba está aberta): a
-  // aba "Histórico" precisa aparecer/contar mesmo antes de ser clicada, e sem isso o
-  // painel inteiro sumiria de madrugada (sem pedido ao vivo) mesmo com histórico pra ver.
-  const { data: deliveryHistory = [] } = useQuery({
-    queryKey: [HISTORY_QUERY_KEYS[0]],
-    queryFn: async () =>
-      (await api.get<Order[]>('/orders', { params: { orderType: 'DELIVERY', archived: true } })).data,
+  // Só carrega com a aba aberta: um dia inteiro de pedidos por tipo, no máximo 200.
+  const { data: historyOrders = [], isFetching: historyLoading } = useQuery({
+    queryKey: [HISTORY_QUERY_KEY, orderTypes.join(','), historyDay],
+    queryFn: async () => {
+      const lists = await Promise.all(
+        orderTypes.map(
+          async (orderType) =>
+            (await api.get<Order[]>('/orders', { params: { orderType, day: historyDay, take: 200 } })).data,
+        ),
+      );
+      return lists.flat();
+    },
     refetchInterval: 60000,
-    enabled: orderTypes.includes('DELIVERY'),
-  });
-  const { data: pickupHistory = [] } = useQuery({
-    queryKey: [HISTORY_QUERY_KEYS[1]],
-    queryFn: async () =>
-      (await api.get<Order[]>('/orders', { params: { orderType: 'PICKUP', archived: true } })).data,
-    refetchInterval: 60000,
-    enabled: orderTypes.includes('PICKUP'),
+    enabled: tab === 'history',
   });
 
   // Entrega e retirada chegam em duas consultas separadas; juntar uma atrás da outra deixava
@@ -101,20 +124,21 @@ export function OnlineOrdersPanel({
   // atrapalhava a visão de quem só quer ver o que ainda está sendo preparado.
   const preparing = orders.filter((o) => o.status === 'OPEN' || o.status === 'IN_PRODUCTION');
   const ready = orders.filter((o) => o.status === 'READY_FOR_PAYMENT');
-  const history = [...deliveryHistory, ...pickupHistory].sort((a, b) => byNumber(b, a));
+  // O número do pedido recomeça todo dia, então entre dias diferentes quem manda é o horário.
+  const newestFirst = (a: Order, b: Order) => new Date(b.openedAt).getTime() - new Date(a.openedAt).getTime();
+  const history = historyOrders.filter((o) => o.status !== 'PENDING').sort(newestFirst);
   // Concluídos = já entregues/retirados (pagos). Só pra quem pode reimprimir: a aba existe
   // pra achar um pedido antigo e mandar pra impressora de novo.
   const done = canReprint
     ? [...deliveryOrders, ...pickupOrders]
         .filter((o) => o.status === 'PAID')
-        .sort((a, b) => byNumber(b, a))
+        .sort(newestFirst)
     : [];
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: [QUERY_KEYS[0]] });
     qc.invalidateQueries({ queryKey: [QUERY_KEYS[1]] });
-    qc.invalidateQueries({ queryKey: [HISTORY_QUERY_KEYS[0]] });
-    qc.invalidateQueries({ queryKey: [HISTORY_QUERY_KEYS[1]] });
+    qc.invalidateQueries({ queryKey: [HISTORY_QUERY_KEY] });
   };
 
   const accept = useMutation({
@@ -151,10 +175,9 @@ export function OnlineOrdersPanel({
         }
       : undefined;
 
-  // "Histórico" é sempre alcançável mesmo sem nenhum pedido ao vivo no momento (ex.: painel
-  // vazio de madrugada, mas com pedidos esquecidos arquivados ontem) — só esconde tudo (ou
-  // mostra emptyMessage) quando não há absolutamente nada, nem ao vivo nem arquivado.
-  if (orders.length === 0 && history.length === 0 && done.length === 0) {
+  // "Histórico" é sempre alcançável pra quem reimprime, mesmo sem pedido ao vivo (ex.: painel
+  // vazio antes de abrir, procurando o pedido de ontem).
+  if (orders.length === 0 && done.length === 0 && !canReprint && tab !== 'history') {
     if (!emptyMessage) return null;
     return <p className="py-10 text-center text-sm text-gray-600">{emptyMessage}</p>;
   }
@@ -190,9 +213,40 @@ export function OnlineOrdersPanel({
           className={`h-7 rounded px-3 text-[13px] font-medium transition-colors ${tab === 'history' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
           onClick={() => setTab('history')}
         >
-          Histórico{history.length > 0 ? ` (${history.length})` : ''}
+          Histórico
         </button>
       </div>
+
+      {tab === 'history' && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <button
+            className="btn-secondary btn-sm"
+            aria-label="Dia anterior"
+            onClick={() => setHistoryDay(shiftDay(historyDay, -1))}
+          >
+            <ChevronLeft size={14} />
+          </button>
+          <input
+            type="date"
+            className="input h-8 w-auto"
+            value={historyDay}
+            max={today}
+            onChange={(e) => e.target.value && setHistoryDay(e.target.value)}
+          />
+          <button
+            className="btn-secondary btn-sm"
+            aria-label="Dia seguinte"
+            disabled={historyDay >= today}
+            onClick={() => setHistoryDay(shiftDay(historyDay, 1))}
+          >
+            <ChevronRight size={14} />
+          </button>
+          <span className="text-[13px] text-gray-600">
+            {dayLabel(historyDay)}
+            {!historyLoading && ` · ${history.length} ${history.length === 1 ? 'pedido' : 'pedidos'}`}
+          </span>
+        </div>
+      )}
 
       {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
       {notice && <p className="mb-2 text-sm text-green-600">{notice}</p>}
@@ -206,10 +260,8 @@ export function OnlineOrdersPanel({
       {tab === 'done' && done.length === 0 && (
         <p className="py-6 text-center text-sm text-gray-600">Nenhum pedido concluído ainda.</p>
       )}
-      {tab === 'history' && history.length === 0 && (
-        <p className="py-6 text-center text-sm text-gray-600">
-          Nenhum pedido arquivado. Todo dia às 2h da manhã, pedidos online esquecidos do dia anterior caem aqui automaticamente.
-        </p>
+      {tab === 'history' && !historyLoading && history.length === 0 && (
+        <p className="py-6 text-center text-sm text-gray-600">Nenhum pedido neste dia.</p>
       )}
 
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -265,8 +317,7 @@ function OnlineOrderCard({
   reprint?: { pending: boolean; onClick: () => void };
 }) {
   const Icon = order.orderType === 'DELIVERY' ? Bike : ShoppingBag;
-  // Pedido arquivado pode ser de qualquer dia anterior — só a hora (como nas abas ao vivo,
-  // sempre "hoje") ficaria ambígua, por isso mostra data + hora aqui.
+  // Pedido de outro dia (Histórico, Concluídos) mostra data + hora; só a hora ficaria ambígua.
   return (
     <Card className="overflow-hidden !p-0">
       <div className="flex items-center justify-between border-b border-line bg-gray-50 px-3.5 py-2.5">
@@ -276,8 +327,11 @@ function OnlineOrderCard({
             <Icon size={12} /> {orderTypeLabels[order.orderType]}
           </span>
           {order.status === 'PENDING' && <span className="badge-warning">Novo</span>}
+          {order.status === 'CANCELLED' && <span className="badge-danger">Cancelado</span>}
         </span>
-        <span className="num text-xs text-gray-500">{order.archivedAt ? dateTime(order.openedAt) : time(order.openedAt)}</span>
+        <span className="num text-xs text-gray-500">
+          {spDay(new Date(order.openedAt)) === spDay(new Date()) ? time(order.openedAt) : dateTime(order.openedAt)}
+        </span>
       </div>
       <div className="px-3.5 pb-3.5">
       {order.archivedAt && (
