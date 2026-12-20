@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bike, ShoppingBag, Phone, Archive, Printer, ChevronLeft, ChevronRight } from 'lucide-react';
 import api, { apiError } from '../lib/api';
@@ -77,6 +77,13 @@ export function OnlineOrdersPanel({
   const [tab, setTab] = useState<'preparing' | 'ready' | 'done' | 'history'>(defaultTab);
   const today = spDay(new Date());
   const [historyDay, setHistoryDay] = useState(today);
+  const dateInput = useRef<HTMLInputElement>(null);
+  const openDatePicker = () => {
+    const input = dateInput.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else input.click();
+  };
   // Reimprimir pedido já feito: opção de administrador (ADMIN/MANAGER), pedido explícito do
   // dono — o backend também só aceita esses perfis (ver order.routes.ts).
   const { hasRole } = useAuth();
@@ -226,13 +233,23 @@ export function OnlineOrdersPanel({
           >
             <ChevronLeft size={14} />
           </button>
-          <input
-            type="date"
-            className="input h-8 w-auto"
-            value={historyDay}
-            max={today}
-            onChange={(e) => e.target.value && setHistoryDay(e.target.value)}
-          />
+          {/* O campo de data nativo mostra a data no formato do navegador (12/19/2026 num
+              navegador em inglês). O botão mostra sempre dd/mm/aaaa e abre o calendário. */}
+          <span className="relative">
+            <button className="input num h-8 w-auto" onClick={openDatePicker}>
+              {historyDay.split('-').reverse().join('/')}
+            </button>
+            <input
+              ref={dateInput}
+              type="date"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-0"
+              value={historyDay}
+              max={today}
+              onChange={(e) => e.target.value && setHistoryDay(e.target.value)}
+            />
+          </span>
           <button
             className="btn-secondary btn-sm"
             aria-label="Dia seguinte"
